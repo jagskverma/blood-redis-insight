@@ -1,0 +1,26 @@
+namespace current
+
+fn plan(iter:u64,analyses:u64)->str {
+ "[{\"name\":\"browse\",\"repeats\":$iter,\"path\":\"keys\",\"payload\":{\"cursor\":\"0\",\"count\":200,\"match\":\"*\",\"keysInfo\":true,\"scanThreshold\":200},\"form\":{\"action\":\"browse\"}},
+ {\"name\":\"filter\",\"repeats\":$iter,\"path\":\"keys\",\"payload\":{\"cursor\":\"0\",\"count\":200,\"match\":\"user:*\",\"keysInfo\":true,\"scanThreshold\":200},\"form\":{\"action\":\"filter\",\"pattern\":\"user:*\"}},
+ {\"name\":\"inspect\",\"repeats\":$iter,\"path\":\"keys/get-info\",\"extra\":\"string/get-value\",\"payload\":{\"keyName\":\"user:record:420000\"},\"form\":{\"action\":\"inspect\",\"key\":\"user:record:420000\"}},
+ {\"name\":\"analysis\",\"repeats\":$analyses,\"path\":\"analysis\",\"payload\":{\"filter\":{\"count\":2000,\"match\":\"*\"},\"delimiter\":\":\"},\"form\":{\"action\":\"capture\"}}]"
+}
+fn trials(args:Vec<str>) needs {std.sys.Process,std.sys.Fs,std.sys.Stdio} fails {std.sys.IoError,std.Malformed} {
+ let dir=args[2].clone()
+ std.sys.Fs.make_dir_all(dir)?
+ std.sys.write_text("$dir/plan.json",plan(num(args[4]),num(args[5])))?
+ for i in 0..num(args[3]) {
+  let order=if i%2==0 { ["current","insight"] } else { ["insight","current"] }
+  for product in order {
+   if args.len()>6 && product!=args[6] { continue }
+   std.sys.Stdio.write_out("start trial $i $product\n")?
+   let cmd=std.sys.argv_command(["node","bench/browser.mjs",product.clone(),"$i",dir.clone(),args[1].clone()])
+   cmd.stderr=.Inherit
+   let result:Option<std.sys.Output>=try std.sys.Process.run(cmd)
+   if result is .Some(out) {
+    std.sys.Stdio.write_out(out.stdout)?
+   }else{fail std.Malformed{at:i}}
+  }
+ }
+}

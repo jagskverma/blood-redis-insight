@@ -1,0 +1,2 @@
+Acquired lock, load averages (4.958984375, 4.427734375, 4.25830078125)
+seed=1000000 elapsed_ns=57791171708

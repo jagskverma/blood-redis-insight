@@ -1,0 +1,6 @@
+Package {
+ name:"current"
+ entry:"current.main"
+ caps:[.Clock,.Fs,.Net,.Scheduler,.Process,.Env,.Random,.Stdio]
+ ffi:Ffi { symbols:["proc_pid_rusage","setsockopt","umask"] }
+}

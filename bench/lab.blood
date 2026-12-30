@@ -1,0 +1,104 @@
+namespace current
+
+fn key(i:u64)->str {
+ if i<100000 { return "media:blob:$i" }
+ if i<200000 { return "cart:item:$i" }
+ if i<300000 { return "feed:cache:$i" }
+ if i<600000 { return "user:record:$i" }
+ "audit:event:$i"
+}
+fn write_range(fd:std.os.Fd,lo:u64,hi:u64,len:u64,churn:bool) needs {std.sys.Net,std.sys.Clock} fails {std.sys.IoError,std.Malformed} {
+ let value=""
+ for _ in 0..len { value.push("v") }
+ let cmd=""
+ let n=0u64
+ for i in lo..hi {
+  if churn {
+   pack(mut cmd,["DEL",key(i)])
+   pack(mut cmd,["SET","feed:cache:${i+600000}",value.clone()])
+   n+=2
+  } else {
+   pack(mut cmd,["SET",key(i),value.clone(),"NX"])
+   n+=1
+  }
+  if n>=500 || i+1==hi {
+   for r in batch(fd,cmd,n)? { if r.text!="OK" && r.text!="1" { fail std.Malformed{at:i} } }
+   if !churn { std.sys.Clock.sleep(std.time.millis(24)) }
+   cmd=""
+   n=0
+  }
+ }
+}
+fn amount(fd:std.os.Fd,k:str)->u64 needs {std.sys.Net} fails {std.sys.IoError,std.Malformed} {
+ num(ask(fd,["MEMORY","USAGE",k.clone()])?.text)
+}
+fn seed(fd:std.os.Fd) needs {std.sys.Net,std.sys.Stdio,std.sys.Clock} fails {std.sys.IoError,std.Malformed} {
+ if ask(fd,["DBSIZE"])?.text!="0" { fail std.Malformed{at:1} }
+ let start=std.sys.Clock.now()
+ write_range(fd,0,1000000,32,false)?
+ let size=ask(fd,["DBSIZE"])?.text
+ std.sys.Stdio.write_out("seed=$size elapsed_ns=${std.sys.Clock.now()-start}\n")?
+}
+fn grow(fd:std.os.Fd) needs {std.sys.Net,std.sys.Stdio,std.sys.Clock} fails {std.sys.IoError,std.Malformed} {
+ if ask(fd,["DBSIZE"])?.text!="1000000" { fail std.Malformed{at:2} }
+ let blob=""
+ for _ in 0..512 { blob.push("m") }
+ let old=amount(fd,"media:blob:50000")?
+ for block in 0..200u64 {
+  let cmd=""
+  for i in 0..500u64 { pack(mut cmd,["SET",key(block*500+i),blob.clone(),"XX"]) }
+  for r in batch(fd,cmd,500)? { if r.text!="OK" { fail std.Malformed{at:block} } }
+ }
+ write_range(fd,200000,250000,32,true)?
+ // IDs in a disjoint interval add 50k items.
+ for block in 0..100u64 {
+  let cmd=""
+  for i in 0..500u64 { pack(mut cmd,["SET","cart:item:${1000000+block*500+i}","vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","NX"]) }
+  for r in batch(fd,cmd,500)? { if r.text!="OK" { fail std.Malformed{at:block} } }
+ }
+ let new=amount(fd,"media:blob:50000")?
+ let item=amount(fd,"cart:item:1000000")?
+ let size=ask(fd,["DBSIZE"])?.text
+ std.sys.Stdio.write_out("grown=$size media_prev=$old media_now=$new cart_now=$item\n")?
+}
+fn ping(fd:std.os.Fd) needs {std.sys.Net,std.sys.Clock,std.sys.Stdio} fails {std.sys.IoError,std.Malformed} {
+ for _ in 0..1000000 {
+  let start=std.sys.Clock.now()
+  let _=ask(fd,["PING"])?
+  let now=std.sys.Clock.now()
+  std.sys.Stdio.write_out("$start ${now-start}\n")?
+  if now<start+1000000 { std.sys.Clock.sleep(std.time.nanos(start+1000000-now)) }
+ }
+}
+pub fn main() fails {std.sys.IoError,std.Malformed,std.json.Bad} {
+ provide {std.sys.Host,Darwin,Meter} {
+  let args=std.os.args()
+  if args.len()<2 { fail std.Malformed{at:0} }
+  if args[0]=="watch" {watch(args)?;return}
+  if args[0]=="score" { score(args[1])?; return }
+  if args[0]=="account" {account(args[1],num(args[2]))?; return}
+  if args[0]=="report" { report(args[1],num(args[2]))?; return }
+  let fd=dial(36581)?
+  defer close(move fd)
+  let info=ask(fd,["INFO","SERVER"])?.text
+  if args[1].len()!=40 || !info.contains("run_id:${args[1]}\r\n") { fail std.Malformed{at:0} }
+  match args[0] {
+   "trials"=>trials(args)?,
+   "seed"=>seed(fd)?,
+   "grow"=>grow(fd)?,
+   "before"=>census(fd,false)?,
+   "after"=>census(fd,true)?,
+   "ping"=>ping(fd)?,
+   "sample"=>{
+    let s=capture(fd,2000)?
+    std.sys.Stdio.write_out("${std.json.encode(s)}\n")?
+   },
+   "diff"=>{
+    let a=std.json.decode<Sample>(std.sys.Fs.read_text(args[2])?) ?? Sample{}
+    let b=std.json.decode<Sample>(std.sys.Fs.read_text(args[3])?) ?? Sample{}
+    std.sys.Stdio.write_out("${std.json.encode(compare(a,b))}\n")?
+   },
+   _=>fail std.Malformed{at:0}
+  }
+ }
+}

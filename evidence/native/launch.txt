@@ -1,0 +1,4 @@
+23754 113488   0.0 ../../bin/current
+No TCP sockets on Profiles.
+No child process.
+Standalone footprint recorded.

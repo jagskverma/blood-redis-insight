@@ -1,0 +1,5 @@
+product,trial,idle_backend_KiB,idle_browser_KiB,idle_web_content_KiB,idle_helpers_KiB,idle_total_KiB,peak_backend_KiB,peak_browser_KiB,peak_web_content_KiB,peak_helpers_KiB,peak_total_KiB,start_app_KiB,start_browser_KiB,end_app_KiB,end_browser_KiB
+insight,0,412960,0,338208,142304,893472,412992,0,338304,142320,893616,2400,1896,2400,1896
+insight,1,421008,0,336944,140048,898000,465920,0,357312,134752,957984,2536,1896,2600,1896
+current,0,2816,220448,0,530496,753760,2864,221616,0,561632,786112,8,9216,8,9264
+current,1,2832,221040,0,533024,756896,3136,224000,0,566096,793232,8,9240,8,9296

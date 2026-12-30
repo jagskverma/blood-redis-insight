@@ -1,0 +1,109 @@
+namespace current
+
+// Optional lab stdin adapter. No listener. Dispatch the same controls in the same executable.
+// The fixture must identify itself before the driver accepts any events.
+@repr(C) struct PollFD { fd:i32, events:i16, ready:i16 }
+extern service Lab { fn poll(mut p:PollFD,count:u32,ms:i32)->i32 = "poll" }
+@derive(std.Json) struct Input {
+ action:str, value:str="", kind:str="", confirm:bool=false, index:u64=0
+}
+@derive(std.Json) struct ViewState {
+ ns:u64,visible:bool,rendered:str="",window:u64,screen:u64,status:str, rows:u64,profiles:u64,name:str, meta:str, value:str,
+ history:str, keys:Vec<Key>=[], selection:Vec<str>=[], canEdit:bool=false, cursor:str
+}
+fn screenshot(u:UI) needs {Mac} {
+ let r=Rect{x:0.0,y:0.0,w:WIDTH,h:HEIGHT}
+ let rep=Mac.box(u.root,Mac.sel(c"bitmapImageRepForCachingDisplayInRect:"),r)
+ let _=Mac.cache(u.root,Mac.sel(c"cacheDisplayInRect:toBitmapImageRep:"),r,rep)
+ let data=Mac.two(rep,Mac.sel(c"representationUsingType:properties:"),4,get(Mac.cls(c"NSDictionary"),c"dictionary"))
+ let _=Mac.two(data,Mac.sel(c"writeToFile:atomically:"),ns("snapshot.png"),1)
+}
+fn snapshot(u:UI,a:App,nsElapsed:u64)->ViewState needs {Mac} {
+ let screen=u.screen
+ let v=ViewState{visible:get(u.win,c"occlusionState")%4>=2,window:get(u.win,c"windowNumber"),ns:nsElapsed,screen,status:read(u.status),rows:get(u.keys,c"numberOfRows"),profiles:get(u.saved,c"numberOfRows"),name:read(u.name),meta:read(u.meta),value:"",history:read(u.history),cursor:read(u.cursor)}
+ if screen==1 { v.keys=a.page.rows.clone() }
+ if screen==2 { v.value=nativeText(get(u.output,c"string")) }
+ if screen==4 {
+  v.value=nativeText(get(u.editor,c"string"))
+  v.canEdit=get(u.editor,c"isEditable")!=0
+  if a.detail is .Some(d) { v.selection=[d.key.name.clone(),d.key.kind.clone(),d.key.ttl.clone(),d.key.bytes.clone(),v.value.clone()] }
+ }
+ v
+}
+fn control(u:UI,i:Input,p:str,password:str)->u64 needs {Mac} {
+ match i.action {
+  "connect"|"wrong"=>{
+   put(u.name,if p=="36581" {"fixture"} else {"QA"})
+   put(u.port,p)
+   put(u.secret,if i.action=="wrong" {"invalid"} else {password.clone()})
+   u.connect
+  },
+  "scroll"=>{if i.index<get(u.keys,c"numberOfRows"){set(u.keys,c"scrollRowToVisible:",i.index)};0},
+  "row"|"saved"=>{
+   let t=if i.action=="row" {u.keys}else{u.saved}
+   if i.index<get(t,c"numberOfRows") {
+    let ix=Mac.arg(Mac.cls(c"NSIndexSet"),Mac.sel(c"indexSetWithIndex:"),i.index)
+    let _=Mac.two(t,Mac.sel(c"selectRowIndexes:byExtendingSelection:"),ix,0)
+   }
+   0
+  },
+  "profiles"=>u.nav[0],"browse"=>u.nav[1],"work"=>u.nav[2],"growth"=>u.nav[3],
+  "filter"=>{
+   set(u.batchSize,c"selectItemAtIndex:",if i.index==500 {1}else{0})
+   put(u.pattern,i.value)
+   set(u.kind,c"selectItemWithTitle:",ns(if i.kind=="" {"All types"}else{i.kind.clone()}))
+   u.filter
+  },
+  "next"=>u.next,"back"=>u.back,"disconnect"=>u.disconnect,
+  "inspect"=>{put(u.exact,i.value);u.inspect},
+  "save"=>{set(u.editor,c"setString:",ns(i.value));state(u.confirm,i.confirm);u.save},
+  "run"=>{put(u.query,i.value);u.run},
+  "capture"=>u.capture,
+  _=>0
+ }
+}
+fn drive(mut u:UI,mut a:App,args:Vec<str>) needs {Mac,Lab,Darwin,std.sys.Net,std.sys.Clock,std.sys.Env,std.sys.Fs,std.sys.Stdio} fails {std.Malformed,std.sys.IoError} {
+ if !(args[1]=="36581" || args[1]=="36584") || args[2].len()!=40 {fail std.Malformed{at:0}}
+ let password=std.sys.Env.var("CURRENT_LAB_PASSWORD") ?? ""
+ {
+  let verify=dial(num(args[1]).to_u16())?
+  defer close(move verify)
+  login(verify,"",password)?
+  if !ask(verify,["INFO","SERVER"])?.text.contains("run_id:${args[2]}\r\n") {fail std.Malformed{at:1}}
+ }
+ let ready=Mac.pool()
+ std.sys.Stdio.write_out("${std.json.encode(snapshot(u,a,0))}\n")?
+ Mac.drain(ready)
+ let b=std.bytes.Bytes.new()
+ loop {
+  let pool=Mac.pool()
+  defer Mac.drain(pool)
+  let input=PollFD{fd:0,events:1,ready:0}
+  if Lab.poll(mut input,1,3)==0 {
+   pump(mut u,mut a,false)
+   continue
+  }
+  if std.sys.Stdio.read_in(mut b)?==0 {return}
+  if b.len()>65536 {fail std.Malformed{at:2}}
+  if b.view_of()[b.len()-1]!=10 {continue}
+  let i=std.json.decode<Input>(b.to_str()?) ?? Input{action:"quit"}
+  b.clear()
+  if i.action=="quit" {return}
+  if i.action=="shot" {screenshot(u)}
+  if args[1]=="36581" && i.action=="inspect" && u.screen==4 { dispatch(mut u,mut a,"back") }
+  let o=control(u,i,args[1],password)
+  if o!=0 {
+   if args[1]=="36584" {set(o,c"performClick:",0)} else {state(o,true)}
+  }
+  let start=std.sys.Clock.now()
+  let action=selected(u)
+  dispatch(mut u,mut a,action)
+  let elapsed=std.sys.Clock.now()-start
+  let output=snapshot(u,a,elapsed)
+  if i.action=="readRow" && u.screen==1 && i.index<output.rows {
+   let cell=Mac.three(u.keys,Mac.sel(c"viewAtColumn:row:makeIfNecessary:"),0,i.index,0)
+   if cell!=0 {output.rendered=read(cell)}
+  }
+  std.sys.Stdio.write_out("${std.json.encode(output)}\n")?
+ }
+}

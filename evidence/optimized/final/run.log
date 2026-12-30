@@ -1,0 +1,24 @@
+Acquired lock, load averages (6.36767578125, 5.46728515625, 5.0166015625)
+ 1:40  up 8 days,  8:42, 1 user, load averages: 6.37 5.47 5.02
+start trial 0 current
+start trial 0 insight
+start trial 1 insight
+start trial 1 current
+start trial 2 current
+start trial 2 insight
+start trial 3 insight
+start trial 3 current
+task,product,n,p50_ms,p95_ms,sd_ms,ops_s,wall_ops_s,redis_cpu_ms_per_op,pings,idle_p99_us,active_p99_us,added_us,insight_over_current_p50
+startup,insight,4,1302.673,2821.998,656.368,0.592,0.592,0.0,0,0.0,0.0,0.0,1.0
+startup,current,4,135.313,173.059,16.398,6.91,6.91,0.0,0,0.0,0.0,0.0,9.627
+browse,insight,400,7.8,18.0,5.291,109.694,73.294,0.514,4165,132.583,1936.459,1803.876,1.0
+browse,current,400,0.414,0.489,0.044,2340.777,1694.389,0.178,210,128.334,175.167,46.833,18.812
+filter,insight,400,7.899,10.399,3.246,119.125,90.227,0.321,3452,132.583,1927.583,1795.0,1.0
+filter,current,400,0.232,0.282,0.042,4503.103,3077.635,0.077,125,128.334,101.542,-26.792,34.002
+inspect,insight,400,7.8,15.099,4.814,127.052,97.587,0.186,3261,132.583,984.0,851.417,1.0
+inspect,current,400,0.552,0.661,0.059,1798.224,1002.145,0.043,337,128.334,88.792,-39.542,14.124
+analysis,insight,8,32.8,34.299,0.536,30.268,25.903,10.508,258,132.583,3416.209,3283.625,1.0
+analysis,current,8,2040.013,2066.646,10.779,0.488,0.487,23.364,12712,128.334,129.459,1.125,0.016
+Desktop trials finished
+Top family 5/5. Nominal intervals covering true delta 25/25. Media growth mean absolute percentage error 4.31%. Cart count effect mean absolute percentage error 17.36%.
+ 1:43  up 8 days,  8:46, 1 user, load averages: 3.09 4.47 4.68

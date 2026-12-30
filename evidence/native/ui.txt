@@ -1,0 +1,1 @@
+PASS native AppKit buttons and table selection, auth failure, reconnect, profile reload, cursor, type + glob, six types, missing/binary/long values, literal markup, confirmation, stale edit, multiline edit, TTL preservation, read-only queries, summary privacy and reload, disconnect

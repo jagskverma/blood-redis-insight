@@ -1,0 +1,18 @@
+All zones: 81973 nodes (10570715 bytes)
+
+   COUNT      BYTES       AVG   CLASS_NAME                                        TYPE    BINARY
+   =====      =====       ===   ==========                                        ====    ======
+   28576    3536190     123.7   non-object                                                
+    1474     786528     533.6   Class.methodCache._buckets (bucket_t)             C       libobjc.A.dylib
+      44     594048   13501.1   Swift Metadata                                    C       libswiftCore.dylib
+    1004     353664     352.3   NSMutableDictionary (Storage)                     C       CoreFoundation
+     193     342912    1776.7   icu::UnicodeSet (list Storage)                    C       libicucore.A.dylib
+    6262     327120      52.2   CFString                                          ObjC    CoreFoundation
+      35     250496    7157.0   CFData (Bytes Storage)                            C       CoreFoundation
+     375     170928     455.8   CFDictionary (Value Storage)                      C       CoreFoundation
+     433     136528     315.3   NSDictionary                                      ObjC    CoreFoundation
+    1218     136416     112.0   SVGAttribute                                      C++     CoreSVG
+Malloc Large (empty)              4160K    4144K    4144K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+TOTAL                            388.8G   610.1M    35.0M       0K       0K    5520K       0K     6357 
+DefaultMallocZone_0x100e78000               51.9M      15.6M      15.6M         0K      69154      9756K      6260K     40%      57
+TOTAL                                       54.2M      17.0M      17.0M         0K      81971      10.1M      7132K     41%     103

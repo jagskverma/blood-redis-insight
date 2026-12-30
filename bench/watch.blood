@@ -1,0 +1,24 @@
+namespace current
+
+// Darwin sys/resource.h, rusage_info_v0. Read all lab PIDs in one sweep.
+@repr(C) struct Usage {
+ uuid1:u64=0,uuid2:u64=0,user:u64=0,sys:u64=0,idle:u64=0,interrupts:u64=0,
+ pageins:u64=0,wired:u64=0,resident:u64=0,physical:u64=0,start:u64=0,exit:u64=0
+}
+extern service Meter {
+ fn usage(pid:i32,flavor:i32,mut info:Usage)->i32 = "proc_pid_rusage"
+}
+fn watch(args:Vec<str>) needs {Meter,std.sys.Stdio,std.sys.Clock} fails {std.sys.IoError} {
+ let ids=Vec.new<i32>()
+ for i in 1..args.len() { ids.push(num(args[i]).to_i32()) }
+ for _ in 0..9000u64 {
+  let line="${std.sys.Clock.now()}"
+  for pid in ids {
+   let u=Usage{}
+   if Meter.usage(pid,0,mut u)!=0 {return}
+   line.push(" ${u.resident} ${u.physical}")
+  }
+  std.sys.Stdio.write_out("$line\n")?
+  std.sys.Clock.sleep(std.time.nanos(10000000))
+ }
+}

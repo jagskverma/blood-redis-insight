@@ -1,0 +1,60 @@
+Wed Dec 30 01:35:15 IST 2026
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+hw.memsize: 25769803776
+hw.ncpu: 10
+machdep.cpu.brand_string: Apple M5
+ 1:35  up 8 days,  8:37, 1 user, load averages: 5.77 5.43 4.85
+/opt/blood/blood
+blood 0.0.25 (store vintage #e480e909)
+v26.11.1
+Python 3.15.0
+  "version": "1.66.1",
+Redis server v=7.2.7 sha=00000000:0 malloc=libc bits=64 build=cecb3076a1c41e62
+3.12.0
+0ae920d4b7c53b2bff7e948d2a06311f1e6e0302cb889d8508139c2475ad2846  bin/current
+0d6cdf211a11d678e8517d914aab28f93c14cb66fe94dc856380842860f50cb4  bin/lab
+d8c75767ac161ea38dceeac9cff7adff89eeba39280cbc5598b8707c4c8c1eed  bin/before-opt
+c468fe0049e4bc07b6332079d61c22c70235f49e721c75b6751498c1eab5f7ce  lab/ri.dmg
+72c081e3b8cfae7144273d26d76736f08319000af46c01515cad5d29765cead5  lab/redis.tgz
+752	bin/current
+398752	lab/volume/Redis Insight.app
+bin/current:
+	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 45.0.0, current version 2685.60.104)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5026.5.4)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+bin/lab:
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+Source manifest
+589ea115bcc8f76c16e058efaa769570c3e814ca2e9a3b9c465ae2319db47b01  src/core.blood
+5058bbed3a6445167287793657dd7fdda4a5d60fc5eab5dce67d8838bc9bc440  src/current_tests.blood
+78be2a3897b332c1b8d29d2173c2cc78e265fc83c330b0a276244bfdcb783a35  src/driver.blood
+c921841a66a95158210061e1695c83394bf94356cf6d6d0264ca9e328300f7e4  src/growth.blood
+63f5c97c6a1080478724f08cf45c96decd873bebd66ee9980761e1bb327284f1  src/mac.blood
+92e4776b87166f9d163f05a305589782e3e34b4146fe079c21379c3e9c7f67be  src/main.blood
+7b65e67264957f5821fcd6afce7cd8f09a554cb07c7f4eabf5479a6e69ee46ae  src/package.blood
+a20428751cc63022353c7ef68abc72fa626d5a4c374835ac677ba4f33864b18f  src/resp.blood
+34fd769d27a11b619e913280032dcba4f2a62e4b9467a5ff88c896d8b7942ab2  src/ui.blood
+92fb960848f40e774423a986276d5f1123fb55049e76c9e6f16612ace9942ac2  bench/account.blood
+05b6e72524f0287afa1a9199d70adc937a14fb3db4e5a2fb78445b86628f2ebb  bench/breakdown.mjs
+4727238652ba424857270fd0275593cb78b73251115e0c27ff3fc9053aa0be06  bench/browser.mjs
+74b9021cb5810141d7bfdb7d485df52be6eaedb8e022990c1a23f12b91264b80  bench/build.sh
+1cc3bc7a3c49b4e6b1d7800308941ab9ca9b5bee084baac3a2c62ae3588dc6a6  bench/compare.sh
+53551cf15910483d3a66e22723baef3483c9822df02d1bdac8626256b7c038a1  bench/controls.mjs
+4b7e1b6aef90f6697623f12318caaed1cb3f399bae8de8685699b89e21bf29df  bench/desktop.sh
+6e333583f15edd8a2968bb5c03021ac9cd1a06836a2a51bdb0b5d3b2088b875f  bench/fixture.sh
+2c1862a91ac3f07f78fb1782b5c255141551b4dff27a6077bf401616ecdd0138  bench/growth.sh
+290a14427a1342d3eb7f31f04196f13786ac25e217c5210983827b2d71ebf6db  bench/lab.blood
+f1fa633ca6e2c897ad1309bb09f65c619225c607b7497d34a495f2d69baca538  bench/lock.py
+86e7b85e52e61d92aab5576e69d4be6a9d7c1d2c50eef775f34e64109dab6b05  bench/network.sb
+89b021042472372b3db27e2a9c3b75ae5f2aeb7b295577800aed4bcad764e9ba  bench/package.blood
+d6d83c3bf2b6607d4d6c4f0c1d939f51aaa982347d3b14a38c362e7eb1cb3a46  bench/report.blood
+48da6f42cc6df01a77957042fa5f4f68b0113aaeb428644e806ba0c28e1dd522  bench/run.blood
+7d24807845929e15ac3e3c9a9ef46527e62a8b0d7c32aa48367ae7fe4ed18bd0  bench/score.blood
+18558d678264b3569484e9b8c6ad54f5eb5a83c46f17238163cd2d03de1d7d98  bench/setup.sh
+32b50a91b6da9abfee07a3b7003070c8856232e1414585b7aaed0abc8e2b819b  bench/truth.blood
+a6746bad0c0b9ef6d129d42318d92e2a909d318bec4ce53521f234eff4b47711  bench/ui.mjs
+0a74904bb66b30bdddf85cc4d9a062026265cf5eb75474f8fc25e4603521bb8c  bench/watch.blood

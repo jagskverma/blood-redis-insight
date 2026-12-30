@@ -1,0 +1,128 @@
+namespace current
+
+// AppKit and Objective-C runtime, arm64 Darwin ABI. All objects are main-thread only.
+@repr(C) @derive(Copy) struct Rect { x:f64,y:f64,w:f64,h:f64 }
+@repr(C) @derive(Copy) struct Size { w:f64,h:f64 }
+@repr(C) struct Range { at:u64,length:u64 }
+extern service Mac {
+ fn range(o:u64,s:u64,move r:Range)->u64 = "objc_msgSend"
+ fn pool()->u64 = "objc_autoreleasePoolPush"
+ fn drain(p:u64) = "objc_autoreleasePoolPop"
+ fn cls(c:std.ffi.CStr)->u64 = "objc_getClass"
+ fn sel(s:std.ffi.CStr)->u64 = "sel_registerName"
+ fn msg(o:u64,s:u64)->u64 = "objc_msgSend"
+ fn arg(o:u64,s:u64,a:u64)->u64 = "objc_msgSend"
+ fn two(o:u64,s:u64,a:u64,b:u64)->u64 = "objc_msgSend"
+ fn three(o:u64,s:u64,a:u64,b:u64,d:u64)->u64 = "objc_msgSend"
+ fn real(o:u64,s:u64,a:f64)->u64 = "objc_msgSend"
+ fn box(o:u64,s:u64,move r:Rect)->u64 = "objc_msgSend"
+ fn size(o:u64,s:u64,move v:Size)->u64 = "objc_msgSend"
+ fn win(o:u64,s:u64,move r:Rect,style:u64,backing:u64,later:bool)->u64 = "objc_msgSend"
+ fn string(o:u64,s:u64,@ptr bytes:[u8],length:u64,enc:u64)->u64 = "objc_msgSend"
+ fn copy(o:u64,s:u64,@ptr mut bytes:[u8],n:u64,enc:u64)->bool = "objc_msgSend"
+ fn font(o:u64,s:u64,sz:f64,weight:f64)->u64 = "objc_msgSend"
+ fn color(o:u64,s:u64,r:f64,g:f64,b:f64,a:f64)->u64 = "objc_msgSend"
+ fn event(o:u64,s:u64,mask:u64,date:u64,mode:u64,take:bool)->u64 = "objc_msgSend"
+ fn cache(o:u64,s:u64,move r:Rect,rep:u64)->u64 = "objc_msgSend"
+ fn subclass(parent:u64,name:std.ffi.CStr,bytes:u64)->u64 = "objc_allocateClassPair"
+ fn method(c:u64,s:u64,imp:u64,types:std.ffi.CStr)->bool = "class_addMethod"
+ fn register(c:u64) = "objc_registerClassPair"
+ fn attach(o:u64,k:u64,v:u64,policy:u64) = "objc_setAssociatedObject"
+ fn associated(o:u64,k:u64)->u64 = "objc_getAssociatedObject"
+ @c_symbol("current_band") fn band()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)>
+ @c_symbol("current_view") fn cellView()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)->u64>
+ @c_symbol("current_rows") fn rows()->std.ffi.CFn<fn(u64,u64,u64)->u64>
+ @c_symbol("current_cell") fn cell()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)->u64>
+}
+fn get(o:u64,s:std.ffi.CStr)->u64 needs {Mac} { Mac.msg(o,Mac.sel(s)) }
+fn set(o:u64,s:std.ffi.CStr,v:u64) needs {Mac} { let _=Mac.arg(o,Mac.sel(s),v) }
+fn real(o:u64,s:std.ffi.CStr,v:f64) needs {Mac} { let _=Mac.real(o,Mac.sel(s),v) }
+fn alloc(c:std.ffi.CStr)->u64 needs {Mac} { get(Mac.cls(c),c"alloc") }
+fn ns(s:str)->u64 needs {Mac} {
+ let b=std.bytes.of_str(s)
+ b.push(0)
+ get(Mac.string(alloc(c"NSString"),Mac.sel(c"initWithBytes:length:encoding:"),b,s.len(),4),c"autorelease")
+}
+fn nativeText(s:u64)->str needs {Mac} {
+ let n=Mac.arg(s,Mac.sel(c"lengthOfBytesUsingEncoding:"),4)
+ let b=Vec.filled<u8>(n+1,0)
+ if !Mac.copy(s,Mac.sel(c"getCString:maxLength:encoding:"),mut b,n+1,4) {return ""}
+ std.text.from_utf8_slice(b[0..n]) ?? ""
+}
+fn read(o:u64)->str needs {Mac} {nativeText(get(o,c"stringValue"))}
+fn put(o:u64,s:str) needs {Mac} {set(o,c"setStringValue:",ns(s))}
+fn rgb(h:u64)->u64 needs {Mac} {
+ Mac.color(Mac.cls(c"NSColor"),Mac.sel(c"colorWithSRGBRed:green:blue:alpha:"),(h/65536).to_f64()/255.0,(h/256%256).to_f64()/255.0,(h%256).to_f64()/255.0,1.0)
+}
+fn font(o:u64,size:f64,weight:f64,mono:bool) needs {Mac} {
+ let sel=if mono {Mac.sel(c"monospacedSystemFontOfSize:weight:")} else {Mac.sel(c"systemFontOfSize:weight:")}
+ set(o,c"setFont:",Mac.font(Mac.cls(c"NSFont"),sel,size,weight))
+}
+// AppKit reuses the visible views. The table owns the row data and its source.
+// Callbacks return Cocoa objects. No Blood pointers cross the event loop.
+@c_fn("current_rows")
+pub fn countRows(sender:u64,cmd:u64,t:u64)->u64 needs {Mac} {
+ get(Mac.associated(t,Mac.sel(c"currentRows")),c"count")
+}
+@c_fn("current_cell")
+pub fn tableCell(sender:u64,cmd:u64,t:u64,col:u64,row:u64)->u64 needs {Mac} {
+ let a=Mac.associated(t,Mac.sel(c"currentRows"))
+ if row>=get(a,c"count") {return 0}
+ let values=Mac.arg(a,Mac.sel(c"objectAtIndex:"),row)
+ let j=get(get(col,c"identifier"),c"integerValue")
+ if j>=get(values,c"count"){return 0}
+ Mac.arg(values,Mac.sel(c"objectAtIndex:"),j)
+}
+fn registerTables() needs {Mac} {
+ let c=Mac.subclass(Mac.cls(c"NSObject"),c"CurrentTableSource",0)
+ assert c!=0
+ assert Mac.method(c,Mac.sel(c"numberOfRowsInTableView:"),Mac.rows().raw(),c"q@:@")
+ assert Mac.method(c,Mac.sel(c"tableView:objectValueForTableColumn:row:"),Mac.cell().raw(),c"@@:@@q")
+ assert Mac.method(c,Mac.sel(c"tableView:viewForTableColumn:row:"),Mac.cellView().raw(),c"@@:@@q")
+ assert Mac.method(c,Mac.sel(c"tableView:didAddRowView:forRow:"),Mac.band().raw(),c"v@:@@q")
+ Mac.register(c)
+}
+fn array()->u64 needs {Mac} { get(Mac.cls(c"NSMutableArray"),c"array") }
+fn appendRow(rows:u64,values:Vec<str>) needs {Mac} {
+ let row=array()
+ for s in values {set(row,c"addObject:",ns(s))}
+ set(rows,c"addObject:",row)
+}
+fn loadRows(table:u64,rows:u64) needs {Mac} {
+ set(table,c"deselectAll:",0)
+ Mac.attach(table,Mac.sel(c"currentRows"),rows,1)
+ let _=get(table,c"reloadData")
+ if get(rows,c"count")>0 {set(table,c"scrollRowToVisible:",0)}
+}
+
+@c_fn("current_view")
+pub fn tableView(sender:u64,cmd:u64,t:u64,col:u64,row:u64)->u64 needs {Mac} {
+ let id=get(col,c"identifier")
+ let value=tableCell(sender,cmd,t,col,row)
+ let relative=Mac.associated(col,Mac.sel(c"currentBar"))!=0
+ let v=Mac.two(t,Mac.sel(c"makeViewWithIdentifier:owner:"),id,0)
+ if v==0 {
+  if relative {
+   v=get(get(alloc(c"NSLevelIndicator"),c"init"),c"autorelease")
+   set(v,c"setLevelIndicatorStyle:",0)
+   real(v,c"setMaxValue:",100.0)
+  }else {
+   v=Mac.arg(Mac.cls(c"NSTextField"),Mac.sel(c"labelWithString:"),ns(""))
+   let name=get(id,c"integerValue")==0
+   font(v,13.0,0.0,name)
+   set(v,c"setLineBreakMode:",4)
+   set(v,c"setTextColor:",rgb(if name {TEAL}else{INK}))
+  }
+  set(v,c"setIdentifier:",id)
+  set(v,c"setWantsLayer:",1)
+ }
+ if relative {set(v,c"setObjectValue:",value)}
+ else {set(v,c"setStringValue:",value)}
+ v
+}
+
+// Tint the individual row instead of drawing stripes across the whole scroll surface.
+@c_fn("current_band")
+pub fn stripe(sender:u64,cmd:u64,t:u64,v:u64,row:u64) needs {Mac} {
+ set(v,c"setBackgroundColor:",rgb(if row%2==0 {0xffffff}else{0xf3f7f6}))
+}

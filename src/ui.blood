@@ -1,0 +1,254 @@
+namespace current
+
+const INK:u64=0x182f38
+const MUTED:u64=0x526970
+const TEAL:u64=0x006e5d
+const HEIGHT:f64=680.0
+const WIDTH:f64=1060.0
+struct UI {
+ app:u64,win:u64,root:u64,
+ pages:Vec<u64>=[], nav:Vec<u64>=[], markers:Vec<u64>=[],
+ status:u64=0, connection:u64=0, address:u64=0,disconnect:u64=0,
+ name:u64=0,port:u64=0,user:u64=0,secret:u64=0,connect:u64=0,saved:u64=0,
+ pattern:u64=0,kind:u64=0,batchSize:u64=0,filter:u64=0,exact:u64=0,inspect:u64=0,
+ keys:u64=0,summary:u64=0,cursor:u64=0,next:u64=0,
+ back:u64=0,key:u64=0,meta:u64=0,editor:u64=0,confirm:u64=0,save:u64=0,hint:u64=0,
+ query:u64=0,run:u64=0,output:u64=0,capture:u64=0,history:u64=0,growth:u64=0,
+ screen:u64=0
+}
+fn view(parent:u64,cls:std.ffi.CStr,x:f64,y:f64,w:f64,h:f64)->u64 needs {Mac} {
+ let o=Mac.box(alloc(cls),Mac.sel(c"initWithFrame:"),Rect{x,y:HEIGHT-y-h,w,h})
+ set(parent,c"addSubview:",o)
+ let _=get(o,c"release")
+ o
+}
+fn panel(parent:u64,x:f64,y:f64,w:f64,h:f64,color:u64,radius:f64)->u64 needs {Mac} {
+ let v=view(parent,c"NSView",x,y,w,h)
+ set(v,c"setWantsLayer:",1)
+ let layer=get(v,c"layer")
+ set(layer,c"setBackgroundColor:",get(rgb(color),c"CGColor"))
+ real(layer,c"setCornerRadius:",radius)
+ v
+}
+fn label(parent:u64,x:f64,y:f64,w:f64,text:str,sz:f64,weight:f64,color:u64)->u64 needs {Mac} {
+ let v=view(parent,c"NSTextField",x,y,w,sz+9.0)
+ set(v,c"setBezeled:",0)
+ set(v,c"setEditable:",0)
+ set(v,c"setDrawsBackground:",0)
+ set(v,c"setLineBreakMode:",4)
+ set(v,c"setTextColor:",rgb(color))
+ font(v,sz,weight,false)
+ put(v,text)
+ v
+}
+fn caption(v:u64,x:f64,y:f64,w:f64,s:str) needs {Mac} {
+ let _=label(v,x,y,w,s,13.0,0.04,MUTED)
+}
+fn field(v:u64,x:f64,y:f64,w:f64,placeholder:str,secure:bool)->u64 needs {Mac} {
+ let o=if secure { view(v,c"NSSecureTextField",x,y,w,29.0) } else { view(v,c"NSTextField",x,y,w,29.0) }
+ set(o,c"setBezelStyle:",1)
+ set(o,c"setUsesSingleLineMode:",1)
+ set(o,c"setPlaceholderString:",ns(placeholder))
+ font(o,14.0,0.0,false)
+ o
+}
+fn button(v:u64,x:f64,y:f64,w:f64,s:str,accent:bool)->u64 needs {Mac} {
+ let o=view(v,c"NSButton",x,y,w,34.0)
+ set(o,c"setButtonType:",6)
+ set(o,c"setBezelStyle:",1)
+ set(o,c"setTitle:",ns(s))
+ if accent {set(o,c"setBezelColor:",rgb(TEAL))}
+ o
+}
+fn scroll(v:u64,x:f64,y:f64,w:f64,h:f64)->u64 needs {Mac} {
+ let o=view(v,c"NSScrollView",x,y,w,h)
+ // The page is already opaque. A layer border needs no full-size backing bitmap.
+ set(o,c"setDrawsBackground:",0)
+ set(o,c"setBorderType:",0)
+ set(o,c"setWantsLayer:",1)
+ let border=get(o,c"layer")
+ set(border,c"setBorderColor:",get(rgb(0xd7e1df),c"CGColor"))
+ real(border,c"setBorderWidth:",1.0)
+ set(o,c"setHasVerticalScroller:",1)
+ set(o,c"setAutohidesScrollers:",1)
+ o
+}
+fn table(v:u64,x:f64,y:f64,w:f64,h:f64,head:Vec<str>,widths:Vec<f64>)->u64 needs {Mac} {
+ let sc=scroll(v,x,y,w,h)
+ let t=Mac.box(alloc(c"NSTableView"),Mac.sel(c"initWithFrame:"),Rect{x:0.0,y:0.0,w:w-2.0,h:h-2.0})
+ set(t,c"setUsesAlternatingRowBackgroundColors:",0)
+ set(t,c"setBackgroundColor:",get(Mac.cls(c"NSColor"),c"clearColor"))
+ set(t,c"setAllowsColumnReordering:",0)
+ set(t,c"setAllowsColumnResizing:",0)
+ set(t,c"setColumnAutoresizingStyle:",5)
+ real(t,c"setRowHeight:",28.0)
+ for i in 0..head.len() {
+  let id=ns("$i")
+  let col=Mac.arg(alloc(c"NSTableColumn"),Mac.sel(c"initWithIdentifier:"),id)
+  set(col,c"setTitle:",ns(head[i]))
+  set(col,c"setEditable:",0)
+  if head[i]=="Relative" {Mac.attach(col,Mac.sel(c"currentBar"),id,1)}
+  real(col,c"setWidth:",widths[i])
+  set(t,c"addTableColumn:",col)
+  let _=get(col,c"release")
+ }
+ let source=get(alloc(c"CurrentTableSource"),c"init")
+ Mac.attach(t,Mac.sel(c"currentSource"),source,1)
+ set(t,c"setDataSource:",source)
+ set(t,c"setDelegate:",source)
+ let _=get(source,c"release")
+ set(sc,c"setDocumentView:",t)
+ let _=get(t,c"release")
+ t
+}
+fn textArea(v:u64,y:f64,h:f64)->u64 needs {Mac} {
+ let sc=scroll(v,30.0,y,802.0,h)
+ let o=Mac.box(alloc(c"NSTextView"),Mac.sel(c"initWithFrame:"),Rect{x:0.0,y:0.0,w:798.0,h:h-2.0})
+ set(o,c"setDrawsBackground:",0)
+ set(o,c"setRichText:",0)
+ set(o,c"setEditable:",0)
+ set(o,c"setVerticallyResizable:",1)
+ set(o,c"setAutoresizingMask:",2)
+ set(o,c"setAutomaticQuoteSubstitutionEnabled:",0)
+ set(o,c"setAutomaticDashSubstitutionEnabled:",0)
+ set(o,c"setAutomaticSpellingCorrectionEnabled:",0)
+ set(o,c"setAllowsUndo:",1)
+ let _=Mac.size(o,Mac.sel(c"setTextContainerInset:"),Size{w:12.0,h:12.0})
+ font(o,14.0,0.0,true)
+ set(sc,c"setDocumentView:",o)
+ let _=get(o,c"release")
+ o
+}
+fn menus(app:u64) needs {Mac} {
+ let bar=get(alloc(c"NSMenu"),c"init")
+ let add=Mac.sel(c"addItemWithTitle:action:keyEquivalent:")
+ for group in ["Current","Edit"] {
+  let item=Mac.three(bar,add,ns(group),0,ns(""))
+  let m=Mac.arg(alloc(c"NSMenu"),Mac.sel(c"initWithTitle:"),ns(group))
+  set(item,c"setSubmenu:",m)
+  if group=="Current" {
+   let _=Mac.three(m,add,ns("Close window"),Mac.sel(c"performClose:"),ns("w"))
+   let _=Mac.three(m,add,ns("Quit Current"),Mac.sel(c"terminate:"),ns("q"))
+  } else {
+   let _=Mac.three(m,add,ns("Undo"),Mac.sel(c"undo:"),ns("z"))
+   let _=Mac.three(m,add,ns("Cut"),Mac.sel(c"cut:"),ns("x"))
+   let _=Mac.three(m,add,ns("Copy"),Mac.sel(c"copy:"),ns("c"))
+   let _=Mac.three(m,add,ns("Paste"),Mac.sel(c"paste:"),ns("v"))
+   let _=Mac.three(m,add,ns("Select All"),Mac.sel(c"selectAll:"),ns("a"))
+  }
+  let _=get(m,c"release")
+ }
+ set(app,c"setMainMenu:",bar)
+ let _=get(bar,c"release")
+}
+fn rail(mut u:UI) needs {Mac} {
+ let v=u.root
+ let _=panel(v,0.0,0.0,196.0,HEIGHT,0xeff4f3,0.0)
+ let _=label(v,21.0,23.0,36.0,"≋",32.0,0.5,TEAL)
+ let _=label(v,56.0,29.0,132.0,"Current",22.0,0.54,INK)
+ let _=label(v,22.0,93.0,156.0,"WORKSPACE",11.0,0.42,MUTED)
+ let names=["Profiles","Keys","Workbench","Growth"]
+ let icons=["externaldrive","key","terminal","chart.bar"]
+ for i in 0..4u64 {
+  let y=119.0+i.to_f64()*43.0
+  let mark=panel(v,12.0,y,172.0,36.0,0xcde8df,8.0)
+  let btn=button(v,21.0,y+1.0,156.0,"  ${names[i]}",false)
+  set(btn,c"setBordered:",0)
+  set(btn,c"setAlignment:",0)
+  font(btn,14.0,0.26,false)
+  let image=Mac.two(Mac.cls(c"NSImage"),Mac.sel(c"imageWithSystemSymbolName:accessibilityDescription:"),ns(icons[i]),0)
+  set(btn,c"setImage:",image)
+  set(btn,c"setImagePosition:",2)
+  u.nav.push(btn)
+  u.markers.push(mark)
+ }
+ let _=panel(v,20.0,526.0,156.0,1.0,0xd1ddda,0.0)
+ let _=label(v,22.0,545.0,162.0,"LOCAL REDIS",11.0,0.42,MUTED)
+ u.connection=label(v,22.0,572.0,160.0,"Disconnected",15.0,0.36,INK)
+ u.address=label(v,22.0,596.0,167.0,"127.0.0.1",12.0,0.12,MUTED)
+ u.disconnect=button(v,15.0,625.0,165.0,"Disconnect",false)
+}
+fn window(offscreen:bool)->UI needs {Mac} {
+ let app=get(Mac.cls(c"NSApplication"),c"sharedApplication")
+ set(app,c"setActivationPolicy:",if offscreen {2}else{0})
+ set(app,c"setAppearance:",Mac.arg(Mac.cls(c"NSAppearance"),Mac.sel(c"appearanceNamed:"),ns("NSAppearanceNameAqua")))
+ registerTables()
+ menus(app)
+ let win=Mac.win(alloc(c"NSWindow"),Mac.sel(c"initWithContentRect:styleMask:backing:defer:"),Rect{x:0.0,y:0.0,w:WIDTH,h:HEIGHT},7,2,false)
+ set(win,c"setReleasedWhenClosed:",0)
+ set(win,c"setTitle:",ns("Current   ·   Redis explorer"))
+ set(win,c"setBackgroundColor:",rgb(0xffffff))
+ let _=get(win,c"center")
+ let root=get(win,c"contentView")
+ let u=UI{app,win,root}
+ rail(mut u)
+ for title in ["Connection profiles","Explore keys","Workbench","Memory growth","Key inspector"] {
+  let v=panel(root,196.0,0.0,864.0,HEIGHT,0xffffff,0.0)
+  let _=label(v,28.0,28.0,610.0,title,27.0,0.46,INK)
+  u.pages.push(v)
+ }
+ let p=u.pages[0]
+ caption(p,29.0,72.0,785.0,"Connect to a Redis server on this Mac. Only names and ports are saved.")
+ let _=panel(p,414.0,124.0,1.0,432.0,0xdde6e4,0.0)
+ let _=label(p,29.0,123.0,340.0,"Connection details",17.0,0.37,INK)
+ caption(p,29.0,171.0,340.0,"Profile name")
+ u.name=field(p,30.0,195.0,348.0,"Local development",false)
+ caption(p,29.0,242.0,340.0,"Port on 127.0.0.1")
+ u.port=field(p,30.0,266.0,348.0,"1024 – 65535",false)
+ caption(p,29.0,313.0,340.0,"ACL user  ·  optional")
+ u.user=field(p,30.0,337.0,348.0,"Default user",false)
+ caption(p,29.0,384.0,340.0,"Password  ·  optional")
+ u.secret=field(p,30.0,408.0,348.0,"Session only",true)
+ u.connect=button(p,23.0,463.0,362.0,"Connect and save",true)
+ let _=label(p,448.0,123.0,366.0,"Saved profiles",17.0,0.37,INK)
+ u.saved=table(p,450.0,168.0,382.0,372.0,["Profile","Port"],[262.0,96.0])
+ caption(p,448.0,551.0,394.0,"Select a profile to fill in its connection details.")
+ let _=panel(root,226.0,624.0,802.0,1.0,0xdde6e4,0.0)
+ u.status=label(root,225.0,643.0,806.0,"",13.0,0.15,MUTED)
+ u
+}
+fn buildKeys(mut u:UI) needs {Mac} {
+ let k=u.pages[1]
+ u.summary=label(k,29.0,72.0,800.0,"",13.0,0.1,MUTED)
+ u.pattern=field(k,30.0,111.0,364.0,"Match keys with a glob, e.g. user:*",false)
+ u.kind=view(k,c"NSPopUpButton",400.0,109.0,151.0,32.0)
+ for s in ["All types","string","hash","list","set","zset","stream"] {set(u.kind,c"addItemWithTitle:",ns(s))}
+ u.batchSize=view(k,c"NSPopUpButton",555.0,109.0,133.0,32.0)
+ for n in ["200 keys","500 keys"] {set(u.batchSize,c"addItemWithTitle:",ns(n))}
+ u.filter=button(k,693.0,108.0,145.0,"Filter",true)
+ u.exact=field(k,30.0,153.0,655.0,"Open an exact key by name",false)
+ u.inspect=button(k,693.0,150.0,145.0,"Inspect",false)
+ u.keys=table(k,30.0,201.0,802.0,359.0,["Key","Type","Expiry","Memory"],[410.0,98.0,132.0,130.0])
+ u.cursor=label(k,29.0,581.0,580.0,"",13.0,0.08,MUTED)
+ u.next=button(k,668.0,574.0,170.0,"Next page →",false)
+}
+fn buildWorkbench(mut u:UI) needs {Mac} {
+ let w=u.pages[2]
+ caption(w,29.0,72.0,800.0,"Run a read command. Separate arguments with spaces. GET returns up to 4 KiB.")
+ u.query=field(w,30.0,114.0,655.0,"GET user:record:420000",false)
+ u.run=button(w,693.0,111.0,145.0,"Run",true)
+ caption(w,29.0,164.0,800.0,"PING    DBSIZE    TYPE    TTL    PTTL    EXISTS    GET    STRLEN    HGET    HLEN    LLEN    SCARD    ZCARD    ZSCORE    XLEN")
+ u.output=textArea(w,204.0,392.0)
+}
+fn buildGrowth(mut u:UI) needs {Mac} {
+ let g=u.pages[3]
+ u.capture=button(g,660.0,26.0,178.0,"Take sample",true)
+ caption(g,29.0,77.0,804.0,"Each sample uses 2,000 random keys with replacement. Only family summaries are stored.")
+ u.history=label(g,29.0,125.0,806.0,"",14.0,0.3,INK)
+ u.growth=table(g,30.0,167.0,802.0,330.0,["Family","Relative","Bytes now","Δ bytes","By count","By size","95% ± B"],[140.0,66.0,100.0,101.0,98.0,98.0,100.0])
+ caption(g,29.0,516.0,802.0,"Estimates use the last two samples on this port. Count uses the old average bytes per key.")
+ caption(g,29.0,543.0,802.0,"Size includes storage overhead. Margins assume independent draws. Churn and rare groups can bias results.")
+ caption(g,29.0,570.0,802.0,"Low support means fewer than 20 hits in either sample. A delta inside its margin is weak evidence.")
+}
+fn buildInspector(mut u:UI) needs {Mac} {
+ let d=u.pages[4]
+ u.back=button(d,665.0,26.0,173.0,"← Back to keys",false)
+ u.key=label(d,29.0,88.0,803.0,"",18.0,0.36,TEAL)
+ set(u.key,c"setSelectable:",1)
+ u.meta=label(d,29.0,124.0,804.0,"",14.0,0.25,INK)
+ u.hint=label(d,29.0,161.0,808.0,"",13.0,0.06,MUTED)
+ u.editor=textArea(d,196.0,342.0)
+ u.confirm=button(d,29.0,565.0,580.0,"Replace the text and preserve the current TTL",false)
+ set(u.confirm,c"setButtonType:",3)
+ u.save=button(d,659.0,565.0,179.0,"Save changes",true)
+}

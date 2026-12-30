@@ -1,0 +1,14 @@
+The standalone binary and lab tool matched the SHA-256 manifest in machine.txt.
+All 33 manifest entries verified, including the pinned DMG and Redis source archive.
+The release has no dependency on the lab executable, browser or Node.
+Profiles had no TCP listener or child in the separate standalone launch.
+Eight unit tests and the isolated native controls script passed.
+All 8 trials completed on one verified 1,000,000-key fixture.
+All 24 footprint captures reported zero errors and warnings.
+Raw process sweeps reproduced the 16 simultaneous peak totals.
+Offline Blood regeneration matched metrics, resources, processes, footprint, peaks,
+regions, accuracy and the growth summary byte for byte.
+Ten samples reported 2,000 usable draws each and no misses.
+The separate graphics diagnostic used the same release after the growth experiment.
+The run ID and process ID matched before terminating the fixture.
+Redis exited cleanly, the mounted image was ejected, and the ports were clear.

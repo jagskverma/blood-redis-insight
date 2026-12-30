@@ -1,0 +1,20 @@
+Acquired lock, load averages (2.6982421875, 4.875, 6.67138671875)
+start trial 0 current
+start trial 0 insight
+start trial 1 insight
+start trial 1 current
+start trial 2 current
+start trial 2 insight
+start trial 3 insight
+start trial 3 current
+task,product,n,p50_ms,p95_ms,sd_ms,ops_s,wall_ops_s,redis_cpu_ms_per_op,pings,idle_p99_us,active_p99_us,added_us,insight_over_current_p50
+startup,insight,4,1247.239,2507.715,545.737,0.639,0.639,0.0,0,0.0,0.0,0.0,1.0
+startup,current,4,526.616,693.197,91.079,1.824,1.824,0.0,0,0.0,0.0,0.0,2.368
+browse,insight,400,3.1,4.4,0.649,303.237,203.634,0.315,1584,78.417,595.666,517.249,1.0
+browse,current,400,1.0,1.399,0.217,990.344,436.073,0.229,777,84.625,147.292,62.667,3.1
+filter,insight,400,2.6,3.3,0.336,374.566,288.245,0.174,1144,78.417,90.791,12.373,1.0
+filter,current,400,0.699,0.9,0.103,1393.242,750.824,0.105,467,84.625,76.625,-8.0,3.714
+inspect,insight,400,1.8,2.4,0.281,544.143,411.506,0.081,810,78.417,108.625,30.208,1.0
+inspect,current,400,0.6,0.8,0.105,1601.922,938.143,0.048,388,84.625,72.458,-12.167,2.999
+analysis,insight,8,27.699,29.7,1.608,36.166,31.879,10.242,204,78.417,4899.75,4821.333,1.0
+analysis,current,8,2143.899,2175.7,13.669,0.465,0.465,21.656,13768,84.625,92.375,7.75,0.012

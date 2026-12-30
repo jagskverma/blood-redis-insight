@@ -1,0 +1,1 @@
+PASS auth failure, reconnect, profiles across restart, cursor, type and glob filter, six types, escaping, conflict, multiline edit, TTL preservation, read-only commands, summaries, disconnect

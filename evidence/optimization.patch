@@ -1,0 +1,168 @@
+diff -ru lab/initial-src/core.blood src/core.blood
+--- lab/initial-src/core.blood	2026-12-30 00:08:45
++++ src/core.blood	2026-12-30 00:09:25
+@@ -18,7 +18,13 @@
+     (cmd=="HGET" && args.len()==3) || (cmd=="ZSCORE" && args.len()==3) {
+   return result(ask(fd,args)?)
+  }
+- if cmd=="GET" && args.len()==2 { return result(ask(fd,["GETRANGE",args[1].clone(),"0","4095"])?) }
++ if cmd=="GET" && args.len()==2 {
++  let cmdline=""
++  pack(mut cmdline,["EXISTS",args[1].clone()])
++  pack(mut cmdline,["GETRANGE",args[1].clone(),"0","4095"])
++  let replies=batch(fd,cmdline,2)?
++  return if replies[0].text=="0" { "<pre>(nil)</pre>" } else { result(replies[1]) }
++ }
+  return note("Use one of the listed read commands with the required arguments.")
+ }
+ fn inspect(fd:std.os.Fd,mut app:App,key:str) ->str needs {std.sys.Net,std.sys.Random} fails {std.Malformed,std.sys.IoError,std.os.Errno} {
+@@ -28,7 +34,7 @@
+  let meta=batch(fd,s,3)?
+  let kind=meta[0].text.clone()
+  if kind=="none" { return note("Key expired or was removed.") }
+- let header="<p class=eyebrow>Key inspector</p><h1>${esc(key)}</h1><p><b>$kind</b>　${ttl(meta[1].text)}　${esc(meta[2].text)} B</p>"
++ let header="<p class=eyebrow>Key inspector</p><h1>${esc(key)}</h1><p><b>${esc(kind)}</b>　${ttl(meta[1].text)}　${esc(meta[2].text)} B</p>"
+  let args:Vec<str>=match kind {
+   "string"=>["GETRANGE",key.clone(),"0","4096"],
+   "list"=>["LRANGE",key.clone(),"0","49"],
+@@ -40,6 +46,7 @@
+  }
+  let r=ask(fd,args)?
+  let content="$header<p>Preview · 4 KiB for text, first page for collections. Hash and set replies start with a cursor.</p>${result(r)}"
++ if kind=="string" && r.text.len()>4096 { content.push("<p>Truncated · showing the first 4,097 bytes. Editing disabled.</p>") }
+  if kind=="string" && !r.nil && !r.binary && r.text.len()<=4096 && !r.text.contains("\r") {
+   app.ticket=token()?
+   app.old=r.text.clone()
+@@ -95,7 +102,7 @@
+  }
+  if app.port==0 { return welcome(app) }
+  if act=="work" { return work("") }
+- if act=="growth" { return growth(app.port,false) }
++ if act=="growth" { return growth(app.port) }
+  let fd=dial(app.port)?
+  defer close(move fd)
+  login(fd,app.user,app.secret)?
+@@ -105,7 +112,7 @@
+  if act=="capture" {
+   let snap=capture(fd,2000)?
+   persist(app.port,snap)?
+-  return growth(app.port,true)
++  return growth(app.port)
+  }
+  let cursor=field(f,"cursor")
+  let glob=field(f,"pattern")
+diff -ru lab/initial-src/current_tests.blood src/current_tests.blood
+--- lab/initial-src/current_tests.blood	2026-12-30 00:08:45
++++ src/current_tests.blood	2026-12-30 00:09:32
+@@ -52,3 +52,11 @@
+  assert rows[1].growth== -4000
+  assert rows[0].support==0
+ }
++test "sample drops identifiers and keeps only bounded summaries" {
++ let s=Sample{keys:1}
++ record(mut s,"order:825189:user@example.com",141)
++ let data=std.json.encode(s)
++ assert !data.contains("825189")
++ assert !data.contains("user@example.com")
++ assert data.contains("order:*:")
++}
+diff -ru lab/initial-src/growth.blood src/growth.blood
+--- lab/initial-src/growth.blood	2026-12-30 00:08:45
++++ src/growth.blood	2026-12-30 00:09:32
+@@ -9,7 +9,8 @@
+ }
+ // Keep a bounded static namespace only. Drop IDs and the final key component.
+ fn family(key:str)->str {
+- let parts=key.split(":")
++ let end=key.floor_char_boundary(std.num.min(128u64,key.len()))
++ let parts=key[0..end].clone().split(":")
+  if parts.len()<2 { return "(other)" }
+  let label=""
+  for i in 0..std.num.min(2u64,parts.len()-1) {
+@@ -42,10 +43,10 @@
+  let s=Sample{time:std.time.wall_ns()/1000000000,keys:num(ask(fd,["DBSIZE"])?.text)}
+  if s.keys==0 { return s }
+  // Start at most one pair of 50-command batches per 50 ms.
+- let start=std.sys.Clock.now()
+- for k in 0..n/50 {
+-  let a=""
+-  for _ in 0..50 { pack(mut a,["RANDOMKEY"]) }
++ let a=""
++ for _ in 0..50 { pack(mut a,["RANDOMKEY"]) }
++ for _ in 0..n/50 {
++  let start=std.sys.Clock.now()
+   let names=batch(fd,a,50)?
+   let b=""
+   let keep=Vec.new<str>()
+@@ -61,9 +62,8 @@
+    }
+   }
+   let now=std.sys.Clock.now()
+-  let due=start+(k+1)*50000000
++  let due=start+50000000
+   if due>now { std.sys.Clock.sleep(std.time.nanos(due-now)) }
+-  start=std.sys.Clock.now()-(k+1)*50000000
+  }
+  if s.draws==0 { fail std.Malformed{at:0} }
+  s
+diff -ru lab/initial-src/ui.blood src/ui.blood
+--- lab/initial-src/ui.blood	2026-12-30 00:08:45
++++ src/ui.blood	2026-12-30 00:09:25
+@@ -1,6 +1,14 @@
+ namespace current
+ 
+ fn esc(s:str)->str {
++ // Most Redis identifiers need no escaping. Avoid allocating five intermediate strings.
++ for i in 0..s.len() {
++  let ch=s.byte(i)
++  if ch==38 || ch==60 || ch==62 || ch==39 || ch==34 { return escape_html(s) }
++ }
++ s.clone()
++}
++fn escape_html(s:str)->str {
+  s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("'","&#39;").replace("\"","&quot;")
+ }
+ fn note(s:str)->str { "<h1>Check request</h1><p role=alert>${esc(s)}</p>" }
+@@ -66,21 +74,25 @@
+  }
+  let args:Vec<str>=["SCAN",cursor.clone(),"MATCH",glob.clone(),"COUNT","200"]
+  if !kind.is_empty() { args.push("TYPE"); args.push(kind.clone()) }
+- let r=ask(fd,args)?
++ let request=""
++ pack(mut request,args)
++ pack(mut request,["DBSIZE"])
++ let page=batch(fd,request,2)?
++ let r=page[0].clone()
+  if r.children.len()!=2 { fail std.Malformed{at:0} }
+- let keys=r.children[1].children.clone()
++ let keys=r.children[1].children.view_of()
+  let next=r.children[0].text.clone()
+- let total=ask(fd,["DBSIZE"])?.text
++ let total=page[1].text.clone()
+  let cmd=""
++ let j=0u64
+  for k in keys {
+   if k.binary { continue }
+-  pack(mut cmd,["TYPE",k.text.clone()])
+-  pack(mut cmd,["TTL",k.text.clone()])
+-  pack(mut cmd,["MEMORY","USAGE",k.text.clone()])
++  let bulk="$$${k.text.len()}\r\n${k.text}\r\n"
++  cmd.push("*2\r\n$$4\r\nTYPE\r\n${bulk}*2\r\n$$3\r\nTTL\r\n${bulk}*3\r\n$$6\r\nMEMORY\r\n$$5\r\nUSAGE\r\n$bulk")
++  j+=3
+  }
+  let rows=""
+- let j=0u64
+- for k in keys { if !k.binary { j+=3 } }
++
+  let data=if j==0 { [] } else { batch(fd,cmd,j)? }
+  j=0
+  for k in keys {
+@@ -103,7 +115,7 @@
+  out.push(s.clone())
+  std.sys.Fs.write_atomic(".current/$port.json",std.json.encode(out))?
+ }
+-fn growth(port:u16,fresh:bool)->str needs {std.sys.Fs} {
++fn growth(port:u16)->str needs {std.sys.Fs} {
+  let h=history(port)
+  let out="<p class=eyebrow>Memory analysis</p><h1>Which families grew?</h1><p>Compare the last two samples on this port. Each takes about 2 s and requests 2,000 random keys with replacement. Only family summaries are saved.</p><form method=post><button name=action value=capture>Take sample</button></form>"
+  if h.is_empty() { return "$out<h2>No samples yet</h2><p>Take a baseline, then sample again after the workload changes.</p>" }

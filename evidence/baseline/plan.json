@@ -1,0 +1,4 @@
+[{"name":"browse","repeats":60,"path":"keys","payload":{"cursor":"0","count":200,"match":"*","keysInfo":true,"scanThreshold":200},"form":{"action":"browse"}},
+ {"name":"filter","repeats":60,"path":"keys","payload":{"cursor":"0","count":200,"match":"user:*","keysInfo":true,"scanThreshold":200},"form":{"action":"browse","pattern":"user:*"}},
+ {"name":"inspect","repeats":60,"path":"keys/get-info","extra":"string/get-value","payload":{"keyName":"user:record:420000"},"form":{"action":"inspect","key":"user:record:420000"}},
+ {"name":"analysis","repeats":1,"path":"analysis","payload":{"filter":{"count":2000,"match":"*"},"delimiter":":"},"form":{"action":"capture"}}]

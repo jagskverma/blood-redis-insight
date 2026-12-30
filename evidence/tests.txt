@@ -1,0 +1,8 @@
+blood: ignoring cache directory "/Users/USER/.cache/blood" (is not writable); using "/tmp/blood-cache-502"
+blood: ignoring cache directory "/Users/USER/.cache/blood" (is not writable); using "/tmp/blood-cache-502"
+blood: ignoring cache directory "/Users/USER/.cache/blood" (is not writable); using "/tmp/blood-cache-502"
+blood: ignoring cache directory "/Users/USER/.cache/blood/toolchain" (is not writable); using "/tmp/blood-cache-502/toolchain"
+blood: ignoring cache directory "/Users/USER/.cache/blood/toolchain" (is not writable); using "/tmp/blood-cache-502/toolchain"
+blood: ignoring cache directory "/Users/USER/.cache/blood/toolchain" (is not writable); using "/tmp/blood-cache-502/toolchain"
+blood: ignoring cache directory "/Users/USER/.cache/blood/toolchain" (is not writable); using "/tmp/blood-cache-502/toolchain"
+ok listed=0 picked=8 executed=8 passed=8 failed=0 skipped=0 refused=0

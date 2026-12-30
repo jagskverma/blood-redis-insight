@@ -1,0 +1,72 @@
+start 800 33.0 33.0 [
+  [ 'Malloc Small', '15.2' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'Malloc Metadata', '1.2' ],
+  [ 'CoreAnimation', '0.8' ]
+]
+start 3700 33.1 33.1 [
+  [ 'Malloc Small', '15.2' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'Malloc Metadata', '1.2' ],
+  [ 'CoreAnimation', '0.9' ]
+]
+connect 800 92.0 105.5 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '23.0' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ]
+]
+connect 3700 49.5 105.5 [
+  [ 'Malloc Small', '23.0' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ]
+]
+inspect 800 83.7 105.5 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '38.6' ],
+  [ 'Malloc Small', '23.8' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ]
+]
+inspect 3700 43.3 105.5 [
+  [ 'Malloc Small', '23.8' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ],
+  [ 'IOSurface', '1.2' ]
+]
+growth 800 93.5 105.5 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '24.3' ],
+  [ 'IOSurface', '7.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '2.0' ]
+]
+growth 3700 51.1 105.5 [
+  [ 'Malloc Small', '24.3' ],
+  [ 'IOSurface', '7.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ]
+]

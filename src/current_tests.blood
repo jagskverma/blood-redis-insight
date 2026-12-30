@@ -1,0 +1,84 @@
+namespace current
+
+test "bulk framing preserves newlines" {
+ let s=""
+ pack(mut s,["GET","a\r\nPING"])
+ assert s=="*2\r\n$$3\r\nGET\r\n$$7\r\na\r\nPING\r\n"
+}
+test "incomplete and hostile frames" {
+ for frame in ["*1\r\n","$$999999999\r\n","$$3\r\nxy","*999999\r\n","-"] {
+  let i=0u64
+  assert (try parse(std.bytes.of_str(frame),mut i,0)).is_err()
+ }
+}
+test "nested and nil" {
+ let i=0u64
+ let r=parse(std.bytes.of_str("*2\r\n$$-1\r\n*1\r\n:3\r\n"),mut i,0)?
+ assert r.children[0].nil
+ assert r.children[1].children[0].text=="3"
+}
+test "native strings are literal" {
+ assert result(Reply{text:"<b>milk & tea</b>"})=="<b>milk & tea</b>"
+ assert result(Reply{nil:true})=="(nil)"
+ assert ttl("-1")=="Persistent"
+}
+test "id and cardinality limits" {
+ assert family("user:913:field")=="user:*:"
+ assert family("user:12")=="user:"
+ assert family("unsegmented")=="(other)"
+ assert family("media:blob:53")=="media:blob:"
+}
+test "decomposition and independent variance" {
+ let a=Sample{keys:100}
+ let b=Sample{keys:150}
+ for _ in 0..50 {
+  record(mut a,"p:1",10)
+  record(mut b,"p:1",15)
+ }
+ let rows=compare(a,b)
+ assert rows[0].growth==1250
+ assert rows[0].count==500
+ assert rows[0].size==750
+ assert rows[0].margin==0
+}
+test "opposite growth and loss" {
+ let a=Sample{keys:100}
+ let b=Sample{keys:100}
+ for _ in 0..10 {
+  record(mut a,"a:1",40)
+  record(mut b,"b:1",70)
+ }
+ let rows=compare(a,b)
+ assert rows[0].name=="b:"
+ assert rows[1].growth== -4000
+ assert rows[0].support==0
+}
+test "sample drops identifiers and keeps only bounded summaries" {
+ let s=Sample{keys:1}
+ record(mut s,"order:825189:user@example.com",141)
+ let data=std.json.encode(s)
+ assert !data.contains("825189")
+ assert !data.contains("user@example.com")
+ assert data.contains("order:*:")
+}
+
+test "table refresh compares every displayed field" {
+ let key=Key{name:"a",kind:"string",ttl:"-1",bytes:"72"}
+ assert sameRows([key.clone()],[key.clone()])
+ assert !sameRows([key.clone()],[])
+ let other=key.clone()
+ other.ttl="100"
+ assert !sameRows([key.clone()],[other.clone()])
+ other=key.clone()
+ other.bytes="120"
+ assert !sameRows([key.clone()],[other.clone()])
+ other=key.clone()
+ other.kind="list"
+ assert !sameRows([key.clone()],[other.clone()])
+ other=key.clone()
+ other.name="b"
+ assert !sameRows([key.clone(),other.clone()],[other.clone(),key.clone()])
+ other=key.clone()
+ other.binary=true
+ assert !sameRows([key.clone()],[other.clone()])
+}

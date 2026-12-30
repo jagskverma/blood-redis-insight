@@ -1,0 +1,101 @@
+namespace current
+
+@derive(std.Json) struct Group { name:str, hits:u64=0, sum:f64=0.0, sq:f64=0.0 }
+@derive(std.Json) struct Sample {
+ time:i64=0, keys:u64=0, draws:u64=0, missed:u64=0, groups:Vec<Group>=[]
+}
+@derive(std.Json) struct Delta {
+ name:str, before:i64, after:i64, growth:i64, count:i64, size:i64, margin:i64, support:u64
+}
+// Keep a bounded static namespace only. Drop IDs and the final key component.
+fn family(key:str)->str {
+ let end=key.floor_char_boundary(std.num.min(128u64,key.len()))
+ let parts=key[0..end].clone().split(":")
+ if parts.len()<2 { return "(other)" }
+ let label=""
+ for i in 0..std.num.min(2u64,parts.len()-1) {
+  let s=parts[i]
+  let ok=s.len()>0 && s.len()<=24
+  for b in std.bytes.of_str(s) {
+   if !(b==45 || b==95 || b>=65 && b<=90 || b>=97 && b<=122) { ok=false }
+  }
+  if ok { label.push("$s:") } else { label.push("*:") }
+ }
+ label
+}
+fn record(mut sample:Sample,key:str,bytes:u64) {
+ let label=family(key)
+ let i=0u64
+ while i<sample.groups.len() && sample.groups[i].name!=label { i+=1 }
+ if i==sample.groups.len() {
+  if i>=128 {
+   label="(overflow)"
+   if i==129 { i=128 }
+  }
+  if i==sample.groups.len() { sample.groups.push(Group{name:label}) }
+ }
+ sample.groups[i].hits+=1
+ sample.groups[i].sum+=bytes.to_f64()
+ sample.groups[i].sq+=bytes.to_f64()*bytes.to_f64()
+ sample.draws+=1
+}
+fn capture(fd:std.os.Fd,n:u64)->Sample needs {std.sys.Net,std.sys.Clock} fails {std.sys.IoError,std.Malformed} {
+ let s=Sample{time:std.time.wall_ns()/1000000000,keys:num(ask(fd,["DBSIZE"])?.text)}
+ if s.keys==0 { return s }
+ // Start at most one pair of 50-command batches per 50 ms.
+ let a=""
+ for _ in 0..50 { pack(mut a,["RANDOMKEY"]) }
+ for _ in 0..n/50 {
+  let start=std.sys.Clock.now()
+  let names=batch(fd,a,50)?
+  let b=""
+  let keep=Vec.new<str>()
+  for r in names {
+   if r.binary || r.nil { s.missed+=1; continue }
+   pack(mut b,["MEMORY","USAGE",r.text.clone(),"SAMPLES","5"])
+   keep.push(r.text.clone())
+  }
+  if keep.len()>0 {
+   let sizes=batch(fd,b,keep.len())?
+   for i in 0..keep.len() {
+    if sizes[i].nil { s.missed+=1 } else { record(mut s,keep[i],num(sizes[i].text)) }
+   }
+  }
+  let now=std.sys.Clock.now()
+  let due=start+50000000
+  if due>now { std.sys.Clock.sleep(std.time.nanos(due-now)) }
+ }
+ if s.draws==0 { fail std.Malformed{at:0} }
+ s
+}
+struct Stats { total:f64=0.0, count:f64=0.0, mean:f64=0.0, variance:f64=0.0, hits:u64=0 }
+fn stats(s:Sample,label:str)->Stats {
+ for g in s.groups {
+  if g.name==label && s.draws>1 {
+   let n=s.draws.to_f64()
+   let pop=s.keys.to_f64()
+   let avg=g.sum/n
+   return Stats{total:pop*avg,count:pop*g.hits.to_f64()/n,mean:g.sum/g.hits.to_f64(),hits:g.hits,
+     variance:pop*pop*std.num.max(0.0,g.sq/n-avg*avg)/(n-1.0)}
+  }
+ }
+ Stats{}
+}
+fn compare(a:Sample,b:Sample)->Vec<Delta> {
+ let names=Set.new<str>()
+ for g in a.groups { let _=names.insert(g.name.clone()) }
+ for g in b.groups { let _=names.insert(g.name.clone()) }
+ let rows=Vec.new<Delta>()
+ for name in names.items_view() {
+  let x=stats(a,name)
+  let y=stats(b,name)
+  let growth=(y.total-x.total).to_i64()
+  let base=if x.hits==0 { y.mean } else { x.mean }
+  let count=((y.count-x.count)*base).to_i64()
+  rows.push(Delta{name:name.clone(),before:x.total.to_i64(),after:y.total.to_i64(),growth,count,size:growth-count,
+    margin:(1.96*std.f64.sqrt(x.variance+y.variance)).to_i64(),support:std.num.min(x.hits,y.hits)})
+ }
+ rows.sort_by(|x,y| if x.growth>y.growth { .Less } else if x.growth<y.growth { .Greater } else { .Equal })
+ rows
+}
+

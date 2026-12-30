@@ -1,0 +1,278 @@
+--- a/core.blood
++++ b/core.blood
+@@ -30,7 +30,7 @@
+ 
+ @derive(std.Json) struct Profile { name:str,port:u16 }
+ @derive(std.Json) struct Key { name:str, kind:str, ttl:str, bytes:str, binary:bool=false }
+-@derive(std.Json) struct Page { rows:Vec<Key>=[], next:str="0",total:str="0",cursor:str="0",glob:str="*",kind:str="" }
++@derive(std.Json) struct Page { rows:Vec<Key>=[], next:str="0",total:str="0",cursor:str="0",glob:str="*",kind:str="",count:str="200" }
+ struct Detail { key:Key, value:str, editable:bool=false }
+ struct App {
+  profiles:Vec<Profile>=[], port:u16=0, secret:str="", user:str="", name:str="",
+@@ -60,7 +60,7 @@
+  let fd=openSession(session)?
+  defer close(move fd)
+  if ask(fd,["PING"])?.text!="PONG" {fail std.Malformed{at:0}}
+- session.page=browse(fd,"0","*","")?
++ session.page=browse(fd,"0","*","","200")?
+  session.profiles.push(Profile{name:session.name.clone(),port:session.port})
+  for item in a.profiles {
+   if item.port!=session.port && session.profiles.len()<12 {session.profiles.push(item.clone())}
+@@ -69,8 +69,8 @@
+  a=session
+  ""
+ }
+-fn browse(fd:std.os.Fd,cursor:str,glob:str,kind:str)->Page needs {std.sys.Net} fails {std.sys.IoError,std.Malformed} {
+- let args:Vec<str>=["SCAN",cursor.clone(),"MATCH",glob.clone(),"COUNT","200"]
++fn browse(fd:std.os.Fd,cursor:str,glob:str,kind:str,count:str)->Page needs {std.sys.Net} fails {std.sys.IoError,std.Malformed} {
++ let args:Vec<str>=["SCAN",cursor.clone(),"MATCH",glob.clone(),"COUNT",count.clone()]
+  if !kind.is_empty() { args.push("TYPE"); args.push(kind.clone()) }
+  let request=""
+  pack(mut request,args)
+@@ -90,7 +90,7 @@
+   j+=3
+  }
+ 
+- let out=Page{next,total,cursor:cursor.clone(),glob:glob.clone(),kind:kind.clone()}
++ let out=Page{next,total,count:count.clone(),cursor:cursor.clone(),glob:glob.clone(),kind:kind.clone()}
+  let data=if j==0 { [] } else { batch(fd,cmd,j)? }
+  j=0
+  for k in keys {
+--- a/driver.blood
++++ b/driver.blood
+@@ -48,6 +48,7 @@
+   },
+   "profiles"=>u.nav[0],"browse"=>u.nav[1],"work"=>u.nav[2],"growth"=>u.nav[3],
+   "filter"=>{
++   set(u.batchSize,c"selectItemAtIndex:",if i.index==500 {1}else{0})
+    put(u.pattern,i.value)
+    set(u.kind,c"selectItemWithTitle:",ns(if i.kind=="" {"All types"}else{i.kind.clone()}))
+    u.filter
+@@ -69,7 +70,9 @@
+   login(verify,"",password)?
+   if !ask(verify,["INFO","SERVER"])?.text.contains("run_id:${args[2]}\r\n") {fail std.Malformed{at:1}}
+  }
++ let ready=Mac.pool()
+  std.sys.Stdio.write_out("${std.json.encode(snapshot(u,a,0))}\n")?
++ Mac.drain(ready)
+  let b=std.bytes.Bytes.new()
+  loop {
+   let pool=Mac.pool()
+--- a/main.blood
++++ b/main.blood
+@@ -8,7 +8,6 @@
+  false
+ }
+ fn present(u:UI) needs {Mac} {
+- let _=get(u.app,c"updateWindows")
+  let _=get(u.win,c"displayIfNeeded")
+ }
+ fn show(mut u:UI,a:App,n:u64) needs {Mac} {
+@@ -33,12 +32,14 @@
+  }
+ }
+ fn listPage(mut u:UI,a:App) needs {Mac} {
++ if u.keys==0 {buildKeys(mut u)}
+  let rows=array()
+  for k in a.page.rows {
+   if k.binary {appendRow(rows,["Binary key","Skipped","",""]); continue}
+   appendRow(rows,[k.name.clone(),k.kind.clone(),ttl(k.ttl),"${k.bytes} B"])
+  }
+  loadRows(u.keys,rows)
++ set(u.batchSize,c"selectItemAtIndex:",if a.page.count=="500" {1}else{0})
+  put(u.pattern,a.page.glob)
+  if a.page.kind.is_empty(){set(u.kind,c"selectItemAtIndex:",0)} else {set(u.kind,c"selectItemWithTitle:",ns(a.page.kind))}
+  put(u.summary,"${a.page.total} keys in database    /    ${a.page.rows.len()} matches on this page")
+@@ -48,6 +49,7 @@
+  show(mut u,a,1)
+ }
+ fn displayDetail(mut u:UI,a:App) needs {Mac} {
++ if u.editor==0 {buildInspector(mut u)}
+  if a.detail is .Some(d) {
+   show(mut u,a,4)
+   put(u.key,d.key.name)
+@@ -67,6 +69,7 @@
+  }
+ }
+ fn showGrowth(mut u:UI,a:App) needs {Mac,std.sys.Fs} {
++ if u.growth==0 {buildGrowth(mut u)}
+  let samples=history(a.port)
+  let rows=array()
+  if samples.is_empty() {
+@@ -77,17 +80,22 @@
+   let first=if pair {samples[0].clone()}else{Sample{}}
+   let prefix=if pair {"Change over ${b.time-first.time} s"}else{"Baseline"}
+   put(u.history,"$prefix    ·    ${b.keys} keys    ·    ${b.draws} usable draws    ·    ${b.missed} missed    ·    Unix ${b.time}")
+-  for d in compare(first,b) {
++  let changes=compare(first,b)
++  let largest=1i64
++  for d in changes {largest=std.num.max(largest,d.after)}
++  for d in changes {
++   let relative=(d.after.to_f64()/largest.to_f64()*100.0).to_i64()
+    if pair {
+     let margin=if d.support<20 {"Low support"}else{"${d.margin}"}
+-    appendRow(rows,[d.name.clone(),"${d.after}","${d.growth}","${d.count}","${d.size}",margin])
+-   }else{appendRow(rows,[d.name.clone(),"${d.after}","—","—","—","—"])}
++    appendRow(rows,[d.name.clone(),"$relative","${d.after}","${d.growth}","${d.count}","${d.size}",margin])
++   }else{appendRow(rows,[d.name.clone(),"$relative","${d.after}","—","—","—","—"])}
+   }
+  }
+  loadRows(u.growth,rows)
+  show(mut u,a,3)
+ }
+ fn clearPrivate(u:UI) needs {Mac} {
++ let _=get(get(u.win,c"undoManager"),c"removeAllActions")
+  put(u.secret,"")
+  put(u.exact,"")
+  put(u.query,"")
+@@ -96,8 +104,8 @@
+  set(u.key,c"setToolTip:",0)
+  set(u.editor,c"setString:",ns(""))
+  set(u.output,c"setString:",ns(""))
+- loadRows(u.keys,array())
+- loadRows(u.growth,array())
++ if u.keys!=0 {loadRows(u.keys,array())}
++ if u.growth!=0 {loadRows(u.growth,array())}
+ }
+ fn selected(u:UI)->str needs {Mac} {
+  if hit(u.disconnect) {return "disconnect"}
+@@ -148,7 +156,7 @@
+   return "Connected. Select a key to inspect it."
+  }
+  if a.port==0 {return "Choose a connection first."}
+- if action=="work" {show(mut u,a,2);return ""}
++ if action=="work" {if u.query==0 {buildWorkbench(mut u)};show(mut u,a,2);return ""}
+  if action=="growth" {showGrowth(mut u,a);return ""}
+  if action=="back" {show(mut u,a,1);return ""}
+  let fd=openSession(a)?
+@@ -192,7 +200,8 @@
+  let glob=if action=="next" {a.page.glob.clone()}else if action=="filter" && !pattern.is_empty(){pattern}else{"*"}
+  let kind=if action=="next" {a.page.kind.clone()}else if action=="filter" && get(u.kind,c"indexOfSelectedItem")>0 {nativeText(get(u.kind,c"titleOfSelectedItem"))}else{""}
+  let cursor=if action=="next" {a.page.next.clone()}else{"0"}
+- a.page=browse(fd,cursor,glob,kind)?
++ let count=if action=="next" {a.page.count.clone()}else if action=="filter" && get(u.batchSize,c"indexOfSelectedItem")==1 {"500"}else{"200"}
++ a.page=browse(fd,cursor,glob,kind,count)?
+  listPage(mut u,a)
+  "Select a key to inspect it."
+ }
+@@ -202,6 +211,7 @@
+   std.sys.IoError{..}=>"Connection or storage unavailable. Verify any write before retrying.",
+   std.Malformed{..}=>"Request rejected. Check credentials, key type and reply limits."
+  }
++ if action=="row" {set(u.keys,c"deselectAll:",0)}
+  if u.screen!=4 {a.detail=.None}
+  put(u.status,message)
+  present(u)
+@@ -219,6 +229,7 @@
+  }
+  if action.is_empty() {
+   set(u.app,c"sendEvent:",e)
++  let _=get(u.app,c"updateWindows")
+   action=selected(u)
+  }
+  dispatch(mut u,mut a,action)
+@@ -230,7 +241,6 @@
+   let args=std.os.args()
+   let lab=args.len()==3 && args[0]=="--lab"
+   let pool=Mac.pool()
+-  defer Mac.drain(pool)
+   std.sys.Fs.make_dir_all(".current")?
+   let a=App{}
+   if std.sys.Fs.exists(".current/profiles.json")? {
+@@ -242,6 +252,7 @@
+   set(u.win,c"makeKeyAndOrderFront:",0)
+   if !lab {set(u.app,c"activateIgnoringOtherApps:",1)}
+   present(u)
++  Mac.drain(pool)
+   if lab {drive(mut u,mut a,args)?;return}
+   while get(u.win,c"isVisible")!=0 {
+    let p=Mac.pool()
+--- a/ui.blood
++++ b/ui.blood
+@@ -10,7 +10,7 @@
+  pages:Vec<u64>=[], nav:Vec<u64>=[], markers:Vec<u64>=[],
+  status:u64=0, connection:u64=0, address:u64=0,disconnect:u64=0,
+  name:u64=0,port:u64=0,user:u64=0,secret:u64=0,connect:u64=0,saved:u64=0,
+- pattern:u64=0,kind:u64=0,filter:u64=0,exact:u64=0,inspect:u64=0,
++ pattern:u64=0,kind:u64=0,batchSize:u64=0,filter:u64=0,exact:u64=0,inspect:u64=0,
+  keys:u64=0,summary:u64=0,cursor:u64=0,next:u64=0,
+  back:u64=0,key:u64=0,meta:u64=0,editor:u64=0,confirm:u64=0,save:u64=0,hint:u64=0,
+  query:u64=0,run:u64=0,output:u64=0,capture:u64=0,history:u64=0,growth:u64=0,
+@@ -81,10 +81,17 @@
+   set(col,c"setTitle:",ns(head[i]))
+   set(col,c"setEditable:",0)
+   real(col,c"setWidth:",widths[i])
+-  let cell=get(col,c"dataCell")
+-  font(cell,13.0,0.0,i==0)
+-  set(cell,c"setLineBreakMode:",4)
+-  set(cell,c"setTextColor:",rgb(if i==0 {TEAL} else {INK}))
++  if head[i]=="Relative" {
++   let cell=Mac.arg(alloc(c"NSLevelIndicatorCell"),Mac.sel(c"initWithLevelIndicatorStyle:"),0)
++   real(cell,c"setMaxValue:",100.0)
++   set(col,c"setDataCell:",cell)
++   let _=get(cell,c"release")
++  } else {
++   let cell=get(col,c"dataCell")
++   font(cell,13.0,0.0,i==0)
++   set(cell,c"setLineBreakMode:",4)
++   set(cell,c"setTextColor:",rgb(if i==0 {TEAL} else {INK}))
++  }
+   set(t,c"addTableColumn:",col)
+   let _=get(col,c"release")
+  }
+@@ -197,31 +204,44 @@
+  let _=label(p,448.0,123.0,366.0,"Saved profiles",17.0,0.37,INK)
+  u.saved=table(p,450.0,168.0,382.0,372.0,["Profile","Port"],[262.0,96.0])
+  caption(p,448.0,551.0,394.0,"Select a profile to fill in its connection details.")
++ let _=panel(root,226.0,624.0,802.0,1.0,0xdde6e4,0.0)
++ u.status=label(root,225.0,643.0,806.0,"",13.0,0.15,MUTED)
++ u
++}
++fn buildKeys(mut u:UI) needs {Mac} {
+  let k=u.pages[1]
+  u.summary=label(k,29.0,72.0,800.0,"",13.0,0.1,MUTED)
+- u.pattern=field(k,30.0,111.0,470.0,"Match keys with a glob, e.g. user:*",false)
+- u.kind=view(k,c"NSPopUpButton",510.0,109.0,178.0,32.0)
++ u.pattern=field(k,30.0,111.0,364.0,"Match keys with a glob, e.g. user:*",false)
++ u.kind=view(k,c"NSPopUpButton",400.0,109.0,151.0,32.0)
+  for s in ["All types","string","hash","list","set","zset","stream"] {set(u.kind,c"addItemWithTitle:",ns(s))}
++ u.batchSize=view(k,c"NSPopUpButton",555.0,109.0,133.0,32.0)
++ for n in ["200 keys","500 keys"] {set(u.batchSize,c"addItemWithTitle:",ns(n))}
+  u.filter=button(k,693.0,108.0,145.0,"Filter",true)
+  u.exact=field(k,30.0,153.0,655.0,"Open an exact key by name",false)
+  u.inspect=button(k,693.0,150.0,145.0,"Inspect",false)
+  u.keys=table(k,30.0,201.0,802.0,359.0,["Key","Type","Expiry","Memory"],[410.0,98.0,132.0,130.0])
+  u.cursor=label(k,29.0,581.0,580.0,"",13.0,0.08,MUTED)
+  u.next=button(k,668.0,574.0,170.0,"Next page →",false)
++}
++fn buildWorkbench(mut u:UI) needs {Mac} {
+  let w=u.pages[2]
+  caption(w,29.0,72.0,800.0,"Run a read command. Separate arguments with spaces. GET returns up to 4 KiB.")
+  u.query=field(w,30.0,114.0,655.0,"GET user:record:420000",false)
+  u.run=button(w,693.0,111.0,145.0,"Run",true)
+  caption(w,29.0,164.0,800.0,"PING    DBSIZE    TYPE    TTL    PTTL    EXISTS    GET    STRLEN    HGET    HLEN    LLEN    SCARD    ZCARD    ZSCORE    XLEN")
+  u.output=textArea(w,204.0,392.0)
++}
++fn buildGrowth(mut u:UI) needs {Mac} {
+  let g=u.pages[3]
+  u.capture=button(g,660.0,26.0,178.0,"Take sample",true)
+  caption(g,29.0,77.0,804.0,"Each sample uses 2,000 random keys with replacement. Only family summaries are stored.")
+  u.history=label(g,29.0,125.0,806.0,"",14.0,0.3,INK)
+- u.growth=table(g,30.0,167.0,802.0,330.0,["Family","Bytes now","Δ bytes","By count","By size","95% ± B"],[204.0,118.0,116.0,112.0,110.0,106.0])
++ u.growth=table(g,30.0,167.0,802.0,330.0,["Family","Relative","Bytes now","Δ bytes","By count","By size","95% ± B"],[140.0,66.0,100.0,101.0,98.0,98.0,100.0])
+  caption(g,29.0,516.0,802.0,"Estimates use the last two samples on this port. Count uses the old average bytes per key.")
+  caption(g,29.0,543.0,802.0,"Size includes storage overhead. Margins assume independent draws. Churn and rare groups can bias results.")
+  caption(g,29.0,570.0,802.0,"Low support means fewer than 20 hits in either sample. A delta inside its margin is weak evidence.")
++}
++fn buildInspector(mut u:UI) needs {Mac} {
+  let d=u.pages[4]
+  u.back=button(d,665.0,26.0,173.0,"← Back to keys",false)
+  u.key=label(d,29.0,88.0,803.0,"",18.0,0.36,TEAL)
+@@ -232,7 +252,4 @@
+  u.confirm=button(d,29.0,565.0,580.0,"Replace the text and preserve the current TTL",false)
+  set(u.confirm,c"setButtonType:",3)
+  u.save=button(d,659.0,565.0,179.0,"Save changes",true)
+- let _=panel(root,226.0,624.0,802.0,1.0,0xdde6e4,0.0)
+- u.status=label(root,225.0,643.0,806.0,"",13.0,0.15,MUTED)
+- u
+ }

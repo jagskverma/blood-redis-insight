@@ -1,0 +1,1 @@
+Top family 5/5. Nominal intervals covering true delta 25/25. Media growth mean absolute percentage error 4.31%. Cart count effect mean absolute percentage error 17.36%.

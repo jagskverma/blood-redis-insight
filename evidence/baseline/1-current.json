@@ -1,0 +1,779 @@
+{
+ "product": "current",
+ "trial": "1",
+ "load": [
+  4.88720703125,
+  7.205078125,
+  7.92333984375
+ ],
+ "rows": [
+  {
+   "name": "browse",
+   "matched": 201,
+   "times": [
+    1.899999976158142,
+    1.5,
+    1.5999999642372131,
+    1.399999976158142,
+    1.199999988079071,
+    1.199999988079071,
+    1.199999988079071,
+    1.2000000476837158,
+    1.2999999523162842,
+    1.0999999642372131,
+    1.100000023841858,
+    1,
+    1,
+    1,
+    1.100000023841858,
+    1.199999988079071,
+    1,
+    1.100000023841858,
+    1,
+    1.100000023841858,
+    1.100000023841858,
+    1,
+    1.199999988079071,
+    1.199999988079071,
+    1,
+    1.100000023841858,
+    1.199999988079071,
+    1.199999988079071,
+    1.300000011920929,
+    2,
+    2.300000011920929,
+    1.899999976158142,
+    2.399999976158142,
+    2,
+    2.600000023841858,
+    2,
+    1.7000000476837158,
+    2,
+    1.800000011920929,
+    1.399999976158142,
+    2.199999988079071,
+    1.899999976158142,
+    1.699999988079071,
+    2,
+    1.399999976158142,
+    2,
+    1.699999988079071,
+    1.7999999523162842,
+    1.699999988079071,
+    1.399999976158142,
+    1.800000011920929,
+    1.5999999642372131,
+    1.300000011920929,
+    2.099999964237213,
+    1.800000011920929,
+    1.9000000357627869,
+    1.5,
+    1.4000000357627869,
+    1.9000000357627869,
+    1.5
+   ],
+   "cpuMs": 19.527000000000072,
+   "wallMs": 192.09937499999978
+  },
+  {
+   "name": "filter",
+   "matched": 61,
+   "times": [
+    1.600000023841858,
+    1.199999988079071,
+    1,
+    1.100000023841858,
+    1.399999976158142,
+    1.199999988079071,
+    1.0999999642372131,
+    1.199999988079071,
+    1.399999976158142,
+    1,
+    0.8999999761581421,
+    0.8999999761581421,
+    1.300000011920929,
+    1,
+    1,
+    1,
+    1.100000023841858,
+    1.5,
+    1,
+    0.8999999761581421,
+    0.8999999761581421,
+    1.100000023841858,
+    1.300000011920929,
+    1.0999999642372131,
+    1.2999999523162842,
+    1.699999988079071,
+    1.199999988079071,
+    1.100000023841858,
+    1.399999976158142,
+    1.5999999642372131,
+    1,
+    0.8999999761581421,
+    1.399999976158142,
+    1.4000000357627869,
+    1,
+    1,
+    0.800000011920929,
+    1.600000023841858,
+    1,
+    0.800000011920929,
+    0.8999999761581421,
+    0.800000011920929,
+    1.300000011920929,
+    0.9000000357627869,
+    0.800000011920929,
+    0.800000011920929,
+    1.199999988079071,
+    1.100000023841858,
+    0.9000000357627869,
+    0.7999999523162842,
+    0.800000011920929,
+    0.8999999761581421,
+    1.199999988079071,
+    0.8999999761581421,
+    1,
+    0.800000011920929,
+    0.7999999523162842,
+    1,
+    1.199999988079071,
+    1
+   ],
+   "cpuMs": 9.609999999999896,
+   "wallMs": 117.30020800000011
+  },
+  {
+   "name": "inspect",
+   "matched": 1,
+   "times": [
+    1.100000023841858,
+    1.199999988079071,
+    1,
+    0.800000011920929,
+    1.800000011920929,
+    1.199999988079071,
+    1.0999999642372131,
+    0.800000011920929,
+    0.800000011920929,
+    0.5999999642372131,
+    0.699999988079071,
+    1.100000023841858,
+    0.800000011920929,
+    0.7999999523162842,
+    0.699999988079071,
+    0.800000011920929,
+    1.199999988079071,
+    0.800000011920929,
+    0.699999988079071,
+    0.699999988079071,
+    0.7000000476837158,
+    0.699999988079071,
+    0.699999988079071,
+    1,
+    0.8999999761581421,
+    0.8999999761581421,
+    0.699999988079071,
+    0.699999988079071,
+    0.699999988079071,
+    1.199999988079071,
+    0.800000011920929,
+    0.699999988079071,
+    0.7999999523162842,
+    0.800000011920929,
+    0.5999999642372131,
+    0.699999988079071,
+    0.6000000238418579,
+    0.699999988079071,
+    0.699999988079071,
+    0.6000000238418579,
+    0.699999988079071,
+    0.6000000238418579,
+    0.6000000238418579,
+    0.699999988079071,
+    0.699999988079071,
+    0.699999988079071,
+    0.7000000476837158,
+    0.699999988079071,
+    0.699999988079071,
+    0.5,
+    0.6000000238418579,
+    0.699999988079071,
+    0.800000011920929,
+    0.5999999642372131,
+    0.699999988079071,
+    0.5999999642372131,
+    0.5999999642372131,
+    0.5,
+    0.6000000238418579,
+    0.5
+   ],
+   "cpuMs": 3.8530000000001063,
+   "wallMs": 84.08808299999964
+  },
+  {
+   "name": "analysis",
+   "matched": "2000",
+   "times": [
+    2133.199999988079
+   ],
+   "cpuMs": 26.187000000000182,
+   "wallMs": 2138.782709
+  }
+ ],
+ "rss": [
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221040,
+   "webContent": 0,
+   "helper": 533024,
+   "total": 756896
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533088,
+   "total": 756976
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 221056,
+   "webContent": 0,
+   "helper": 533536,
+   "total": 757424
+  },
+  {
+   "stage": "idle",
+   "backend": 2832,
+   "renderer": 223744,
+   "webContent": 0,
+   "helper": 529856,
+   "total": 756432
+  },
+  {
+   "stage": "browse",
+   "backend": 2848,
+   "renderer": 223872,
+   "webContent": 0,
+   "helper": 532784,
+   "total": 759504
+  },
+  {
+   "stage": "browse",
+   "backend": 2976,
+   "renderer": 223904,
+   "webContent": 0,
+   "helper": 544800,
+   "total": 771680
+  },
+  {
+   "stage": "filter",
+   "backend": 3120,
+   "renderer": 223984,
+   "webContent": 0,
+   "helper": 552208,
+   "total": 779312
+  },
+  {
+   "stage": "filter",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 556304,
+   "total": 783440
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 560560,
+   "total": 787696
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566064,
+   "total": 793200
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566080,
+   "total": 793216
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566080,
+   "total": 793216
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566096,
+   "total": 793232
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566096,
+   "total": 793232
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 566096,
+   "total": 793232
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "inspect",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "analysis",
+   "backend": 3136,
+   "renderer": 224000,
+   "webContent": 0,
+   "helper": 565744,
+   "total": 792880
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 224016,
+   "webContent": 0,
+   "helper": 565840,
+   "total": 793024
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 224016,
+   "webContent": 0,
+   "helper": 565840,
+   "total": 793024
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 224016,
+   "webContent": 0,
+   "helper": 565840,
+   "total": 793024
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 224016,
+   "webContent": 0,
+   "helper": 565840,
+   "total": 793024
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223968,
+   "webContent": 0,
+   "helper": 565664,
+   "total": 792800
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223968,
+   "webContent": 0,
+   "helper": 565712,
+   "total": 792848
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223968,
+   "webContent": 0,
+   "helper": 565712,
+   "total": 792848
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223968,
+   "webContent": 0,
+   "helper": 565712,
+   "total": 792848
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223968,
+   "webContent": 0,
+   "helper": 565712,
+   "total": 792848
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  },
+  {
+   "stage": "analysis",
+   "backend": 3168,
+   "renderer": 223920,
+   "webContent": 0,
+   "helper": 565632,
+   "total": 792720
+  }
+ ],
+ "startup": 463.97,
+ "diskStart": [
+  8,
+  9240
+ ],
+ "diskEnd": [
+  8,
+  9296
+ ]
+}

@@ -1,0 +1,10 @@
+lab/
+bin/
+.current/
+.blood/
+**/.blood/
+
+.DS_Store
+__pycache__/
+*.pyc
+.blood/

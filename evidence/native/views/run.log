@@ -1,0 +1,74 @@
+Acquired lock, load averages (2.51513671875, 3.427734375, 3.982421875)
+1050000
+start 800 35.6 35.6 [
+  [ 'Malloc Small', '16.2' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'CoreAnimation', '1.5' ],
+  [ 'Malloc Metadata', '1.2' ]
+]
+start 3700 35.6 35.7 [
+  [ 'Malloc Small', '16.3' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'CoreAnimation', '1.5' ],
+  [ 'Malloc Metadata', '1.2' ]
+]
+connect 800 98.4 107.1 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '23.4' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Owned physical footprint (unmapped)', '6.8' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ '__DATA_DIRTY', '1.9' ]
+]
+connect 3700 55.9 107.1 [
+  [ 'Malloc Small', '23.4' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Owned physical footprint (unmapped)', '6.8' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'CoreAnimation', '1.6' ]
+]
+inspect 800 90.2 107.1 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '38.6' ],
+  [ 'Malloc Small', '24.3' ],
+  [ 'Owned physical footprint (unmapped)', '6.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ]
+]
+inspect 3700 49.8 107.1 [
+  [ 'Malloc Small', '24.4' ],
+  [ 'Owned physical footprint (unmapped)', '6.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ '__DATA', '1.7' ],
+  [ 'IOAccelerator (graphics)', '1.4' ],
+  [ 'Untagged', '1.4' ]
+]
+growth 800 103.3 112.9 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '28.0' ],
+  [ 'IOSurface', '7.8' ],
+  [ 'Owned physical footprint (unmapped)', '6.9' ],
+  [ 'IOAccelerator (graphics)', '4.0' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '2.0' ]
+]
+growth 3700 60.8 112.9 [
+  [ 'Malloc Small', '28.0' ],
+  [ 'IOSurface', '7.8' ],
+  [ 'Owned physical footprint (unmapped)', '6.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ 'CoreAnimation', '1.8' ],
+  [ '__DATA', '1.7' ]
+]

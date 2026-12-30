@@ -1,0 +1,428 @@
+--- a/src/current_tests.blood
++++ b/src/current_tests.blood
+@@ -61,3 +61,24 @@
+  assert !data.contains("user@example.com")
+  assert data.contains("order:*:")
+ }
++
++test "table refresh compares every displayed field" {
++ let key=Key{name:"a",kind:"string",ttl:"-1",bytes:"72"}
++ assert sameRows([key.clone()],[key.clone()])
++ assert !sameRows([key.clone()],[])
++ let other=key.clone()
++ other.ttl="100"
++ assert !sameRows([key.clone()],[other.clone()])
++ other=key.clone()
++ other.bytes="120"
++ assert !sameRows([key.clone()],[other.clone()])
++ other=key.clone()
++ other.kind="list"
++ assert !sameRows([key.clone()],[other.clone()])
++ other=key.clone()
++ other.name="b"
++ assert !sameRows([key.clone(),other.clone()],[other.clone(),key.clone()])
++ other=key.clone()
++ other.binary=true
++ assert !sameRows([key.clone()],[other.clone()])
++}
+--- a/src/driver.blood
++++ b/src/driver.blood
+@@ -8,7 +8,7 @@
+  action:str, value:str="", kind:str="", confirm:bool=false, index:u64=0
+ }
+ @derive(std.Json) struct ViewState {
+- ns:u64,window:u64,screen:u64,status:str, rows:u64,profiles:u64,name:str, meta:str, value:str,
++ ns:u64,visible:bool,rendered:str="",window:u64,screen:u64,status:str, rows:u64,profiles:u64,name:str, meta:str, value:str,
+  history:str, keys:Vec<Key>=[], selection:Vec<str>=[], canEdit:bool=false, cursor:str
+ }
+ fn screenshot(u:UI) needs {Mac} {
+@@ -20,7 +20,7 @@
+ }
+ fn snapshot(u:UI,a:App,nsElapsed:u64)->ViewState needs {Mac} {
+  let screen=u.screen
+- let v=ViewState{window:get(u.win,c"windowNumber"),ns:nsElapsed,screen,status:read(u.status),rows:get(u.keys,c"numberOfRows"),profiles:get(u.saved,c"numberOfRows"),name:read(u.name),meta:read(u.meta),value:"",history:read(u.history),cursor:read(u.cursor)}
++ let v=ViewState{visible:get(u.win,c"occlusionState")%4>=2,window:get(u.win,c"windowNumber"),ns:nsElapsed,screen,status:read(u.status),rows:get(u.keys,c"numberOfRows"),profiles:get(u.saved,c"numberOfRows"),name:read(u.name),meta:read(u.meta),value:"",history:read(u.history),cursor:read(u.cursor)}
+  if screen==1 { v.keys=a.page.rows.clone() }
+  if screen==2 { v.value=nativeText(get(u.output,c"string")) }
+  if screen==4 {
+@@ -38,6 +38,7 @@
+    put(u.secret,if i.action=="wrong" {"invalid"} else {password.clone()})
+    u.connect
+   },
++  "scroll"=>{if i.index<get(u.keys,c"numberOfRows"){set(u.keys,c"scrollRowToVisible:",i.index)};0},
+   "row"|"saved"=>{
+    let t=if i.action=="row" {u.keys}else{u.saved}
+    if i.index<get(t,c"numberOfRows") {
+@@ -98,6 +99,11 @@
+   let action=selected(u)
+   dispatch(mut u,mut a,action)
+   let elapsed=std.sys.Clock.now()-start
+-  std.sys.Stdio.write_out("${std.json.encode(snapshot(u,a,elapsed))}\n")?
++  let output=snapshot(u,a,elapsed)
++  if i.action=="readRow" && u.screen==1 && i.index<output.rows {
++   let cell=Mac.three(u.keys,Mac.sel(c"viewAtColumn:row:makeIfNecessary:"),0,i.index,0)
++   if cell!=0 {output.rendered=read(cell)}
++  }
++  std.sys.Stdio.write_out("${std.json.encode(output)}\n")?
+  }
+ }
+--- a/src/mac.blood
++++ b/src/mac.blood
+@@ -29,6 +29,8 @@
+  fn register(c:u64) = "objc_registerClassPair"
+  fn attach(o:u64,k:u64,v:u64,policy:u64) = "objc_setAssociatedObject"
+  fn associated(o:u64,k:u64)->u64 = "objc_getAssociatedObject"
++ @c_symbol("current_band") fn band()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)>
++ @c_symbol("current_view") fn cellView()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)->u64>
+  @c_symbol("current_rows") fn rows()->std.ffi.CFn<fn(u64,u64,u64)->u64>
+  @c_symbol("current_cell") fn cell()->std.ffi.CFn<fn(u64,u64,u64,u64,u64)->u64>
+ }
+@@ -56,7 +58,7 @@
+  let sel=if mono {Mac.sel(c"monospacedSystemFontOfSize:weight:")} else {Mac.sel(c"systemFontOfSize:weight:")}
+  set(o,c"setFont:",Mac.font(Mac.cls(c"NSFont"),sel,size,weight))
+ }
+-// A cell-based table requests only visible values. The table owns the rows and the data source.
++// AppKit reuses the visible views. The table owns the row data and its source.
+ // Callbacks return Cocoa objects. No Blood pointers cross the event loop.
+ @c_fn("current_rows")
+ pub fn countRows(sender:u64,cmd:u64,t:u64)->u64 needs {Mac} {
+@@ -67,7 +69,7 @@
+  let a=Mac.associated(t,Mac.sel(c"currentRows"))
+  if row>=get(a,c"count") {return 0}
+  let values=Mac.arg(a,Mac.sel(c"objectAtIndex:"),row)
+- let j=get(get(col,c"identifier"),c"unsignedIntegerValue")
++ let j=get(get(col,c"identifier"),c"integerValue")
+  if j>=get(values,c"count"){return 0}
+  Mac.arg(values,Mac.sel(c"objectAtIndex:"),j)
+ }
+@@ -76,6 +78,8 @@
+  assert c!=0
+  assert Mac.method(c,Mac.sel(c"numberOfRowsInTableView:"),Mac.rows().raw(),c"q@:@")
+  assert Mac.method(c,Mac.sel(c"tableView:objectValueForTableColumn:row:"),Mac.cell().raw(),c"@@:@@q")
++ assert Mac.method(c,Mac.sel(c"tableView:viewForTableColumn:row:"),Mac.cellView().raw(),c"@@:@@q")
++ assert Mac.method(c,Mac.sel(c"tableView:didAddRowView:forRow:"),Mac.band().raw(),c"v@:@@q")
+  Mac.register(c)
+ }
+ fn array()->u64 needs {Mac} { get(Mac.cls(c"NSMutableArray"),c"array") }
+@@ -90,3 +94,35 @@
+  let _=get(table,c"reloadData")
+  if get(rows,c"count")>0 {set(table,c"scrollRowToVisible:",0)}
+ }
++
++@c_fn("current_view")
++pub fn tableView(sender:u64,cmd:u64,t:u64,col:u64,row:u64)->u64 needs {Mac} {
++ let id=get(col,c"identifier")
++ let value=tableCell(sender,cmd,t,col,row)
++ let relative=Mac.associated(col,Mac.sel(c"currentBar"))!=0
++ let v=Mac.two(t,Mac.sel(c"makeViewWithIdentifier:owner:"),id,0)
++ if v==0 {
++  if relative {
++   v=get(get(alloc(c"NSLevelIndicator"),c"init"),c"autorelease")
++   set(v,c"setLevelIndicatorStyle:",0)
++   real(v,c"setMaxValue:",100.0)
++  }else {
++   v=Mac.arg(Mac.cls(c"NSTextField"),Mac.sel(c"labelWithString:"),ns(""))
++   let name=get(id,c"integerValue")==0
++   font(v,13.0,0.0,name)
++   set(v,c"setLineBreakMode:",4)
++   set(v,c"setTextColor:",rgb(if name {TEAL}else{INK}))
++  }
++  set(v,c"setIdentifier:",id)
++  set(v,c"setWantsLayer:",1)
++ }
++ if relative {set(v,c"setObjectValue:",value)}
++ else {set(v,c"setStringValue:",value)}
++ v
++}
++
++// Tint the individual row instead of drawing stripes across the whole scroll surface.
++@c_fn("current_band")
++pub fn stripe(sender:u64,cmd:u64,t:u64,v:u64,row:u64) needs {Mac} {
++ set(v,c"setBackgroundColor:",rgb(if row%2==0 {0xffffff}else{0xf3f7f6}))
++}
+--- a/src/main.blood
++++ b/src/main.blood
+@@ -31,14 +31,35 @@
+   state(u.confirm,false)
+  }
+ }
+-fn listPage(mut u:UI,a:App) needs {Mac} {
++// Always fetch fresh metadata. Keep the reusable views when the visible data did not change.
++fn sameRows(left:Vec<Key>,right:Vec<Key>)->bool {
++ if left.len()!=right.len() {return false}
++ for i in 0..left.len() {
++  let x=left[i]
++  let y=right[i]
++  if x.name!=y.name || x.kind!=y.kind || x.bytes!=y.bytes || x.ttl!=y.ttl || x.binary!=y.binary {return false}
++ }
++ true
++}
++fn listPage(mut u:UI,a:App,refresh:bool) needs {Mac} {
+  if u.keys==0 {buildKeys(mut u)}
+- let rows=array()
+- for k in a.page.rows {
+-  if k.binary {appendRow(rows,["Binary key","Skipped","",""]); continue}
+-  appendRow(rows,[k.name.clone(),k.kind.clone(),ttl(k.ttl),"${k.bytes} B"])
++ if refresh {
++  let rows=array()
++  let persistent=ns("Persistent")
++  let stringType=ns("string")
++  for k in a.page.rows {
++   if k.binary {appendRow(rows,["Binary key","Skipped","",""]);continue}
++   let row=array()
++   set(row,c"addObject:",ns(k.name))
++   set(row,c"addObject:",if k.kind=="string" {stringType}else{ns(k.kind)})
++   set(row,c"addObject:",if k.ttl=="-1" {persistent}else{ns(ttl(k.ttl))})
++   set(row,c"addObject:",ns("${k.bytes} B"))
++   set(rows,c"addObject:",row)
++  }
++  loadRows(u.keys,rows)
++ } else if !a.page.rows.is_empty() {
++  set(u.keys,c"scrollRowToVisible:",0)
+  }
+- loadRows(u.keys,rows)
+  set(u.batchSize,c"selectItemAtIndex:",if a.page.count=="500" {1}else{0})
+  put(u.pattern,a.page.glob)
+  if a.page.kind.is_empty(){set(u.kind,c"selectItemAtIndex:",0)} else {set(u.kind,c"selectItemWithTitle:",ns(a.page.kind))}
+@@ -152,7 +173,7 @@
+   let err=connect(mut a,read(u.name),num(read(u.port).trim()),read(u.user),secret)?
+   if !err.is_empty() {return err}
+   clearPrivate(u)
+-  listPage(mut u,a)
++  listPage(mut u,a,true)
+   return "Connected. Select a key to inspect it."
+  }
+  if a.port==0 {return "Choose a connection first."}
+@@ -201,8 +222,10 @@
+  let kind=if action=="next" {a.page.kind.clone()}else if action=="filter" && get(u.kind,c"indexOfSelectedItem")>0 {nativeText(get(u.kind,c"titleOfSelectedItem"))}else{""}
+  let cursor=if action=="next" {a.page.next.clone()}else{"0"}
+  let count=if action=="next" {a.page.count.clone()}else if action=="filter" && get(u.batchSize,c"indexOfSelectedItem")==1 {"500"}else{"200"}
+- a.page=browse(fd,cursor,glob,kind,count)?
+- listPage(mut u,a)
++ let page=browse(fd,cursor,glob,kind,count)?
++ let refresh= !sameRows(a.page.rows,page.rows)
++ a.page=page
++ listPage(mut u,a,refresh)
+  "Select a key to inspect it."
+ }
+ fn dispatch(mut u:UI,mut a:App,action:str) needs {Mac,Darwin,std.sys.Clock,std.sys.Fs,std.sys.Net} {
+@@ -246,11 +269,15 @@
+   if std.sys.Fs.exists(".current/profiles.json")? {
+    a.profiles=std.json.decode<Vec<Profile>>(std.sys.Fs.read_text(".current/profiles.json")?) ?? []
+   }
+-  let u=window()
++  // Routine control tests may render without ordering a window or activating the app.
++  let offscreen=lab && (std.sys.Env.var("CURRENT_LAB_OFFSCREEN") ?? "")=="1"
++  let u=window(offscreen)
+   show(mut u,a,0)
+   let _=get(u.app,c"finishLaunching")
+-  set(u.win,c"makeKeyAndOrderFront:",0)
+-  if !lab {set(u.app,c"activateIgnoringOtherApps:",1)}
++  if !offscreen {
++   set(u.win,c"makeKeyAndOrderFront:",0)
++   set(u.app,c"activateIgnoringOtherApps:",1)
++  }
+   present(u)
+   Mac.drain(pool)
+   if lab {drive(mut u,mut a,args)?;return}
+--- a/src/package.blood
++++ b/src/package.blood
+@@ -3,7 +3,7 @@
+  entry:"current.main"
+  caps:[.Clock,.Fs,.Net,.Env,.Stdio,.Random]
+  ffi:Ffi {
+-  symbols:["setsockopt","umask","objc_getClass","sel_registerName","objc_msgSend","objc_autoreleasePoolPush","objc_autoreleasePoolPop","objc_allocateClassPair","objc_registerClassPair","class_addMethod","objc_getAssociatedObject","objc_setAssociatedObject","current_rows","current_cell","poll"]
++  symbols:["setsockopt","umask","objc_getClass","sel_registerName","objc_msgSend","objc_autoreleasePoolPush","objc_autoreleasePoolPop","objc_allocateClassPair","objc_registerClassPair","class_addMethod","objc_getAssociatedObject","objc_setAssociatedObject","current_rows","current_cell","current_view","current_band","poll"]
+   macos:Link { frameworks:["AppKit","Foundation"] }
+  }
+ }
+--- a/src/ui.blood
++++ b/src/ui.blood
+@@ -62,7 +62,13 @@
+ }
+ fn scroll(v:u64,x:f64,y:f64,w:f64,h:f64)->u64 needs {Mac} {
+  let o=view(v,c"NSScrollView",x,y,w,h)
+- set(o,c"setBorderType:",1)
++ // The page is already opaque. A layer border needs no full-size backing bitmap.
++ set(o,c"setDrawsBackground:",0)
++ set(o,c"setBorderType:",0)
++ set(o,c"setWantsLayer:",1)
++ let border=get(o,c"layer")
++ set(border,c"setBorderColor:",get(rgb(0xd7e1df),c"CGColor"))
++ real(border,c"setBorderWidth:",1.0)
+  set(o,c"setHasVerticalScroller:",1)
+  set(o,c"setAutohidesScrollers:",1)
+  o
+@@ -70,34 +76,26 @@
+ fn table(v:u64,x:f64,y:f64,w:f64,h:f64,head:Vec<str>,widths:Vec<f64>)->u64 needs {Mac} {
+  let sc=scroll(v,x,y,w,h)
+  let t=Mac.box(alloc(c"NSTableView"),Mac.sel(c"initWithFrame:"),Rect{x:0.0,y:0.0,w:w-2.0,h:h-2.0})
+- set(t,c"setUsesAlternatingRowBackgroundColors:",1)
++ set(t,c"setUsesAlternatingRowBackgroundColors:",0)
++ set(t,c"setBackgroundColor:",get(Mac.cls(c"NSColor"),c"clearColor"))
+  set(t,c"setAllowsColumnReordering:",0)
+  set(t,c"setAllowsColumnResizing:",0)
+  set(t,c"setColumnAutoresizingStyle:",5)
+  real(t,c"setRowHeight:",28.0)
+  for i in 0..head.len() {
+-  let id=Mac.arg(Mac.cls(c"NSNumber"),Mac.sel(c"numberWithUnsignedInteger:"),i)
++  let id=ns("$i")
+   let col=Mac.arg(alloc(c"NSTableColumn"),Mac.sel(c"initWithIdentifier:"),id)
+   set(col,c"setTitle:",ns(head[i]))
+   set(col,c"setEditable:",0)
++  if head[i]=="Relative" {Mac.attach(col,Mac.sel(c"currentBar"),id,1)}
+   real(col,c"setWidth:",widths[i])
+-  if head[i]=="Relative" {
+-   let cell=Mac.arg(alloc(c"NSLevelIndicatorCell"),Mac.sel(c"initWithLevelIndicatorStyle:"),0)
+-   real(cell,c"setMaxValue:",100.0)
+-   set(col,c"setDataCell:",cell)
+-   let _=get(cell,c"release")
+-  } else {
+-   let cell=get(col,c"dataCell")
+-   font(cell,13.0,0.0,i==0)
+-   set(cell,c"setLineBreakMode:",4)
+-   set(cell,c"setTextColor:",rgb(if i==0 {TEAL} else {INK}))
+-  }
+   set(t,c"addTableColumn:",col)
+   let _=get(col,c"release")
+  }
+  let source=get(alloc(c"CurrentTableSource"),c"init")
+  Mac.attach(t,Mac.sel(c"currentSource"),source,1)
+  set(t,c"setDataSource:",source)
++ set(t,c"setDelegate:",source)
+  let _=get(source,c"release")
+  set(sc,c"setDocumentView:",t)
+  let _=get(t,c"release")
+@@ -106,6 +104,7 @@
+ fn textArea(v:u64,y:f64,h:f64)->u64 needs {Mac} {
+  let sc=scroll(v,30.0,y,802.0,h)
+  let o=Mac.box(alloc(c"NSTextView"),Mac.sel(c"initWithFrame:"),Rect{x:0.0,y:0.0,w:798.0,h:h-2.0})
++ set(o,c"setDrawsBackground:",0)
+  set(o,c"setRichText:",0)
+  set(o,c"setEditable:",0)
+  set(o,c"setVerticallyResizable:",1)
+@@ -169,9 +168,9 @@
+  u.address=label(v,22.0,596.0,167.0,"127.0.0.1",12.0,0.12,MUTED)
+  u.disconnect=button(v,15.0,625.0,165.0,"Disconnect",false)
+ }
+-fn window()->UI needs {Mac} {
++fn window(offscreen:bool)->UI needs {Mac} {
+  let app=get(Mac.cls(c"NSApplication"),c"sharedApplication")
+- set(app,c"setActivationPolicy:",0)
++ set(app,c"setActivationPolicy:",if offscreen {2}else{0})
+  set(app,c"setAppearance:",Mac.arg(Mac.cls(c"NSAppearance"),Mac.sel(c"appearanceNamed:"),ns("NSAppearanceNameAqua")))
+  registerTables()
+  menus(app)
+--- a/bench/browser.mjs
++++ b/bench/browser.mjs
+@@ -53,14 +53,19 @@
+   await page.getByText('fixture',{exact:true}).first().waitFor({timeout:30000})
+   record.startup=performance.now()-t
+  }else{
+-  native=await openNative({id:run})
++  native=await openNative({id:run,exe:process.env.CURRENT_BIN||'current'})
+   app=native.app
++  record.executable=process.env.CURRENT_BIN||"current"
+   assert.equal(native.ready.profiles,1)
+   assert.equal(native.ready.screen,0)
+   record.startup=performance.now()-t
+  }
+ }
+ async function footprint(label){
++ // Sample visibility outside the timed blocks. The unmodified earlier build did not log it.
++ const state=ri?null:await native.send(label==='keys'?'readRow':'state')
++ if(label==='keys'&&state?.rendered!==undefined)assert.equal(state.rendered,state.keys[0].name)
++ const visible=ri?await page.evaluate(()=>document.visibilityState==='visible'):state.visible??null
+  const list=execFileSync('/bin/ps',['-axo','pid=,ppid=,rss=,comm=']).toString().trim().split('\n').map(l=>l.trim().split(/\s+/,3).map(Number))
+  const ids=new Set([app.pid])
+  for(let i=0;i<6;i++)for(let [pid,ppid] of list)if(ids.has(ppid))ids.add(pid)
+@@ -84,7 +89,7 @@
+   groups[group]+=p.privateBytes
+  }
+  const total=data['total footprint']
+- record[label]={processes,total,groups,shared:total-Object.values(groups).reduce((a,b)=>a+b,0),clean:data.summary.total.clean}
++ record[label]={visible,processes,total,groups,shared:total-Object.values(groups).reduce((a,b)=>a+b,0),clean:data.summary.total.clean}
+ }
+ function beginMeter(){
+  const fd=openSync(file+'.usage','w')
+--- a/bench/growth.sh
++++ b/bench/growth.sh
+@@ -6,11 +6,11 @@
+ mkdir -p "$dir"
+ (time -p bin/lab before "$id" > "$dir/before.csv") 2> "$dir/before.time"
+ for i in 1 2 3 4 5; do
+- bin/lab sample "$id" >"$dir/a$i.json"
++ /usr/bin/time -l bin/lab sample "$id" >"$dir/a$i.json" 2>"$dir/a$i.time"
+ done
+ bin/lab grow "$id" > "$dir/truth.txt"
+ (time -p bin/lab after "$id" > "$dir/after.csv") 2> "$dir/after.time"
+ for i in 1 2 3 4 5; do
+- bin/lab sample "$id" >"$dir/b$i.json"
++ /usr/bin/time -l bin/lab sample "$id" >"$dir/b$i.json" 2>"$dir/b$i.time"
+  bin/lab diff "$id" "$dir/a$i.json" "$dir/b$i.json" >"$dir/delta$i.json"
+ done
+--- a/bench/ui.mjs
++++ b/bench/ui.mjs
+@@ -5,8 +5,9 @@
+ import {randomBytes} from 'node:crypto'
+ import {once} from 'node:events'
+ import assert from 'node:assert/strict'
++process.env.CURRENT_LAB_OFFSCREEN='1'
+ const redis='lab/redis-7.2.7/src/', port=36584, password=randomBytes(18).toString('hex')
+-const cwd=mkdtempSync('lab/native-qa-'),out='evidence/native/'
++const cwd=mkdtempSync('lab/native-qa-'),out='evidence/optimized/'
+ mkdirSync(out,{recursive:true})
+ let server,d
+ const cli=(...args)=>execFileSync(redis+'redis-cli',['-p',String(port),...args],{env:{...process.env,REDISCLI_AUTH:password}}).toString().trim()
+@@ -18,7 +19,7 @@
+ }
+ async function launch(){
+  const id=cli('INFO','server').match(/^run_id:(\w+)/m)[1]
+- d=await openNative({cwd,port,id,secret:password})
++ d=await openNative({cwd,port,id,secret:password,exe:process.env.CURRENT_BIN||'current'})
+ }
+ const send=(...a)=>d.send(...a)
+ const shot=name=>d.shot(out+name+'.png')
+@@ -33,13 +34,35 @@
+  assert.match((await send('wrong')).status,/rejected/)
+  let page=await send('connect')
+  assert.equal(page.screen,1)
++ assert.equal(page.visible,false)
+  assert(page.rows>=200)
+  await shot('keys')
++ // Read actual AppKit cells after reuse, including the bottom of a long page.
++ const checkRow=async (index,expected)=>{
++  await send('scroll','',{index})
++  for(let i=0;i<20;i++){
++   await new Promise(resolve=>setTimeout(resolve,25))
++   const cell=await send('readRow','',{index})
++   if(cell.rendered===expected)return
++  }
++  assert.fail('Incorrect rendered key at row '+index)
++ }
++ for(const index of [0,page.rows-1,37,0])await checkRow(index,page.keys[index].name)
++ const repeat=await send('browse')
++ assert.equal(repeat.keys.length,page.keys.length)
++ for(const [i,key] of repeat.keys.entries()){
++  const old=page.keys[i]
++  if(key.name==='qa:title'){
++   assert(+key.ttl>0&&+key.ttl<=+old.ttl)
++   assert.deepEqual({...key,ttl:old.ttl},old)
++  }else assert.deepEqual(key,old)
++ }
+  let last=await send('next')
+  assert.equal(page.rows+last.rows,306)
+  assert.match(last.cursor,/End of scan/)
+  let filtered=await send('filter','qa:*',{kind:'hash',index:500})
+  assert.deepEqual(filtered.keys.map(x=>x.name),['qa:hash'])
++ await checkRow(0,'qa:hash')
+  assert.match((await send('row')).value,/example/)
+  assert.equal((await send('back')).rows,1)
+  for(let [k,v] of Object.entries({hash:'example',list:'entry',set:'member',zset:'winner',stream:'seen',title:'<script>test</script>'})){
+@@ -95,5 +118,5 @@
+  assert.match((await send('growth')).history,/Change over/)
+  assert.match((await send('disconnect')).status,/Disconnected/)
+  await close()
+- console.log('PASS native AppKit buttons and table selection, auth failure, reconnect, profile reload, cursor, type + glob, six types, missing/binary/long values, literal markup, confirmation, stale edit, multiline edit, TTL preservation, read-only queries, summary privacy and reload, disconnect')
++ console.log('PASS native AppKit buttons, visible cells after scrolling and refresh, table selection, auth failure, reconnect, profile reload, cursor, type + glob, six types, missing/binary/long values, literal markup, confirmation, stale edit, multiline edit, TTL preservation, read-only queries, summary privacy and reload, disconnect')
+ }finally{if(server&&server.exitCode===null)server.kill();if(d&&d.app.exitCode===null)d.app.kill()}

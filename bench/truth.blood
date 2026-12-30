@@ -1,0 +1,27 @@
+namespace current
+
+// Independent full enumeration of the known fixture, never used by the product.
+fn census(fd:std.os.Fd,after:bool) needs {std.sys.Net,std.sys.Stdio} fails {std.sys.IoError,std.Malformed} {
+ let total=if after {1050000u64}else{1000000u64}
+ if num(ask(fd,["DBSIZE"])?.text)!=total { fail std.Malformed{at:0} }
+ let groups=["media:blob:","cart:item:","feed:cache:","user:record:","audit:event:"]
+ let sums=Vec.filled<u64>(5,0)
+ let counts=Vec.filled<u64>(5,0)
+ for block in 0..total/500 {
+  let start=block*500
+  let g=if start<100000 {0u64} else if start<200000 || start>=1000000 {1u64} else if start<300000 {2u64} else if start<600000 {3u64} else {4u64}
+  let cmd=""
+  for i in start..start+500 {
+   let index=if after && i>=200000 && i<250000 { i+600000 } else { i }
+   pack(mut cmd,["MEMORY","USAGE","${groups[g]}$index"])
+  }
+  for r in batch(fd,cmd,500)? {
+   if r.nil || num(r.text)==0 { fail std.Malformed{at:start} }
+   sums[g]+=num(r.text)
+   counts[g]+=1
+  }
+ }
+ for i in 0..5u64 {
+  std.sys.Stdio.write_out("${groups[i]},${counts[i]},${sums[i]}\n")?
+ }
+}

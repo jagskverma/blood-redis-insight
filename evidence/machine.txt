@@ -1,0 +1,20 @@
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+machdep.cpu.brand_string: Apple M5
+hw.memsize: 25769803776
+hw.ncpu: 10
+blood 0.0.25 (store vintage #e480e909)
+v26.11.1
+Redis server v=7.2.7 sha=00000000:0 malloc=libc bits=64 build=cecb3076a1c41e62
+398752	lab/volume/Redis Insight.app
+657792	/Applications/Brave Browser.app
+720	bin/initial
+d10d34e15fe8cc388ee724b2cf61a731dbcc464e221cc21d074d2da3dc21d32f  bin/initial
+c468fe0049e4bc07b6332079d61c22c70235f49e721c75b6751498c1eab5f7ce  lab/ri.dmg
+72c081e3b8cfae7144273d26d76736f08319000af46c01515cad5d29765cead5  lab/redis.tgz
+158.1.100.62
+736	bin/optimized
+5a29ecb5a22bcdf7bc0ccd915fdb3a7103e2c2d0afc3a9383b2a85b59a193288  bin/optimized
+dacb1905cc3ecab77df9c168c670c2b26adf17a83bbe298a10c0885bbc1fc01b  bin/lab
+b29765d1a49a5d24f89bb623956505c47b280ccf42b8ac65c1a7c541606b6bc0  bin/scorer

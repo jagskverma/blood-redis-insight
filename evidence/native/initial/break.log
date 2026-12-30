@@ -1,0 +1,72 @@
+start 800 37.3 37.3 [
+  [ 'Malloc Small', '18.7' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'Untagged', '1.2' ],
+  [ 'Malloc Metadata', '1.2' ]
+]
+start 3700 37.4 37.4 [
+  [ 'Malloc Small', '18.7' ],
+  [ 'IOSurface', '4.3' ],
+  [ 'Malloc Large', '4.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'Untagged', '1.2' ],
+  [ 'Malloc Metadata', '1.2' ]
+]
+connect 800 94.2 107.8 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '24.8' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ]
+]
+connect 3700 51.8 107.8 [
+  [ 'Malloc Small', '24.8' ],
+  [ 'IOSurface', '8.2' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ]
+]
+inspect 800 85.1 107.8 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '38.6' ],
+  [ 'Malloc Small', '25.0' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '1.9' ],
+  [ '__DATA', '1.6' ]
+]
+inspect 3700 44.7 107.8 [
+  [ 'Malloc Small', '25.0' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ],
+  [ 'Untagged', '1.2' ]
+]
+growth 800 94.7 107.8 [
+  [ 'Owned physical footprint (unmapped) (graphics)', '40.6' ],
+  [ 'Malloc Small', '25.2' ],
+  [ 'IOSurface', '7.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'IOAccelerator (graphics)', '3.9' ],
+  [ 'Owned physical footprint (unmapped)', '2.2' ],
+  [ '__DATA_DIRTY', '2.0' ]
+]
+growth 3700 52.0 107.8 [
+  [ 'Malloc Small', '25.2' ],
+  [ 'IOSurface', '7.9' ],
+  [ 'Malloc Large', '4.0' ],
+  [ 'Owned physical footprint (unmapped)', '2.0' ],
+  [ '__DATA_DIRTY', '2.0' ],
+  [ '__DATA', '1.6' ],
+  [ 'IOAccelerator (graphics)', '1.4' ]
+]

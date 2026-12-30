@@ -1,0 +1,78 @@
+namespace current
+
+@repr(C) struct Timeout { sec:i64, micros:i32, pad:i32=0 }
+extern service Darwin {
+ fn option(fd:i32, level:i32, opt:i32, val:Timeout, length:u32)->i32 = "setsockopt";
+ fn mask(mode:u16)->u16 = "umask";
+}
+fn limits(fd:std.os.Fd) needs {Darwin} fails {std.Malformed} {
+ let raw = fd.borrow().raw_fd()
+ for opt in [0x1005i32,0x1006i32] {
+  if Darwin.option(raw,65535,opt,Timeout{sec:3,micros:0},16) != 0 { fail std.Malformed{at:0} }
+ }
+}
+fn close(move fd:std.os.Fd) needs {std.sys.Net} { std.sys.Net.close(move fd) ?? () }
+fn dial(port:u16)->std.os.Fd needs {std.sys.Net,Darwin} fails {std.sys.IoError,std.Malformed} {
+ let fd=std.sys.Net.connect(std.sys.SocketAddr.localhost(port),.Some(std.os.Timespec{sec:2,nsec:0}))?
+ errdefer close(move fd)
+ limits(fd)?
+ fd
+}
+fn num(s:str)->u64 { std.num.parse_u64(s) ?? 0 }
+fn pack(mut buf:str,args:Vec<str>) {
+ buf.push("*${args.len()}\r\n")
+ for s in args { buf.push("$$${s.len()}\r\n$s\r\n") }
+}
+struct Reply { text:str="", nil:bool=false, binary:bool=false, children:Vec<Reply>=[] }
+fn parse(b:[u8],mut i:u64,depth:u64)->Reply fails {std.Malformed} {
+ if i>=b.len() || depth>12 { fail std.Malformed{at:0} }
+ let kind=b[i]
+ i+=1
+ let at=i
+ while i+1<b.len() && b[i]!=13 { i+=1 }
+ if i+1>=b.len() || b[i+1]!=10 || i-at>8192 { fail std.Malformed{at:0} }
+ let s=std.text.from_utf8_slice(b[at..i])?
+ i+=2
+ if kind==43 || kind==58 { return Reply{text:s} }
+ if kind==45 { return Reply{text:"Error",binary:true} }
+ if kind!=36 && kind!=42 { fail std.Malformed{at:0} }
+ if s=="-1" { return Reply{nil:true} }
+ let n=std.num.parse_u64(s) ?? 99999999
+ if kind==36 {
+  if n>2097152 || i+n+2>b.len() || b[i+n]!=13 || b[i+n+1]!=10 { fail std.Malformed{at:0} }
+  let start=i
+  i+=n+2
+  let bytes=b[start..start+n]
+  if (try std.text.from_utf8_slice(bytes)) is .Ok(t) {
+   if !t.contains("\0") { return Reply{text:t} }
+  }
+  return Reply{text:"0x${std.enc.hex_str(bytes)}",binary:true}
+ }
+ if n>8192 { fail std.Malformed{at:0} }
+ let r=Reply{}
+ for _ in 0..n { r.children.push(parse(b,mut i,depth+1)?) }
+ r
+}
+fn batch(fd:std.os.Fd,cmd:str,count:u64)->Vec<Reply> needs {std.sys.Net} fails {std.sys.IoError,std.Malformed} {
+ std.sys.Net.send(fd,cmd)?
+ let b=std.bytes.Bytes.new()
+ let out=Vec.new<Reply>()
+ let i=0u64
+ while out.len()<count {
+  if b.len()>=2097152 || std.sys.Net.recv(fd,mut b)?==0 { fail std.Malformed{at:0} }
+  while out.len()<count && i<b.len() {
+   let j=i
+   let .Ok(r)=try parse(b.view_of(),mut j,0) else { break }
+   if r.binary && r.text=="Error" { fail std.Malformed{at:0} }
+   out.push(r)
+   i=j
+  }
+ }
+ out
+}
+fn ask(fd:std.os.Fd,args:Vec<str>)->Reply needs {std.sys.Net} fails {std.sys.IoError,std.Malformed} {
+ let s=""
+ pack(mut s,args)
+ let out=batch(fd,s,1)?
+ out.pop() ?? Reply{}
+}

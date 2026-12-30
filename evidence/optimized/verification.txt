@@ -1,0 +1,97 @@
+Verification of optimized desktop and sampler evidence. No GUI or server needed for report replay.
+Release and harness SHA-256 manifest
+bin/current: OK
+bin/lab: OK
+bin/before-opt: OK
+lab/ri.dmg: OK
+lab/redis.tgz: OK
+src/core.blood: OK
+src/current_tests.blood: OK
+src/driver.blood: OK
+src/growth.blood: OK
+src/mac.blood: OK
+src/main.blood: OK
+src/package.blood: OK
+src/resp.blood: OK
+src/ui.blood: OK
+bench/account.blood: OK
+bench/breakdown.mjs: OK
+bench/browser.mjs: OK
+bench/build.sh: OK
+bench/compare.sh: OK
+bench/controls.mjs: OK
+bench/desktop.sh: OK
+bench/fixture.sh: OK
+bench/growth.sh: OK
+bench/lab.blood: OK
+bench/lock.py: OK
+bench/network.sb: OK
+bench/package.blood: OK
+bench/report.blood: OK
+bench/run.blood: OK
+bench/score.blood: OK
+bench/setup.sh: OK
+bench/truth.blood: OK
+bench/ui.mjs: OK
+bench/watch.blood: OK
+All release Blood sources match the staged build.
+All lab Blood sources match the staged build.
+ok listed=0 picked=9 executed=9 passed=9 failed=0 skipped=0 refused=0
+PASS native AppKit buttons, visible cells after scrolling and refresh, table selection, auth failure, reconnect, profile reload, cursor, type + glob, six types, missing/binary/long values, literal markup, confirmation, stale edit, multiline edit, TTL preservation, read-only queries, summary privacy and reload, disconnect
+Replay using the release lab binary on copies of the evidence
+metrics.csv identical
+resources.csv identical
+footprint.csv identical
+peaks.csv identical
+processes.csv identical
+regions.csv identical
+accuracy.csv identical
+summary.txt identical
+Inspection of raw data and report totals
+run 0 samples 1245 mean step ms 13.49 pid [(43370, 'main')]
+run 1 samples 1388 mean step ms 12.01 pid [(51428, 'main')]
+run 2 samples 1382 mean step ms 12.06 pid [(54224, 'main')]
+run 3 samples 1369 mean step ms 12.19 pid [(62085, 'main')]
+run 0 samples 1169 mean step ms 12.1 pid [(46353, 'main'), (46521, 'gpu-process'), (46522, 'network.mojom.NetworkService'), (46525, 'renderer')]
+run 1 samples 1176 mean step ms 12.13 pid [(49051, 'main'), (49055, 'gpu-process'), (49056, 'network.mojom.NetworkService'), (49060, 'renderer')]
+run 2 samples 1280 mean step ms 12.11 pid [(56917, 'main'), (56927, 'gpu-process'), (56928, 'network.mojom.NetworkService'), (56931, 'renderer')]
+run 3 samples 1185 mean step ms 12.03 pid [(59669, 'main'), (59673, 'gpu-process'), (59674, 'network.mojom.NetworkService'), (59677, 'renderer')]
+All 24 macOS snapshots had no errors or warnings. All 16 maxima matched sums from individual sweeps.
+profiles visible mean 29.977500915527344
+main 412.48 renderer 273.88 gpu-process 83.29 network.mojom.NetworkService 49.55 
+keys visible mean 34.000938415527344
+main 426.0 renderer 550.59 gpu-process 95.87 network.mojom.NetworkService 49.77 
+after visible mean 36.329063415527344
+main 480.88 renderer 601.95 gpu-process 90.92 network.mojom.NetworkService 49.84 
+visible mean peak 37.047813415527344
+current idle pings 3409
+insight idle pings 3539
+0 33.27 37.03 39.25 40.08 40.42
+1 26.64 31.33 33.49 33.66 34.64
+2 30.72 34.97 37.24 37.44 38.3
+3 26.69 30.97 33.41 34.02 34.53
+a real 5 [2.13, 2.148, 2.17]
+a maximum resident 5 [2.297, 2.309, 2.328]
+a peak memory 5 [1.172, 1.185, 1.203]
+b real 5 [2.15, 2.158, 2.17]
+b maximum resident 5 [2.312, 2.322, 2.328]
+b peak memory 5 [1.188, 1.197, 1.203]
+[ab] real 10 [2.13, 2.153, 2.17]
+[ab] maximum resident 10 [2.297, 2.316, 2.328]
+[ab] peak memory 10 [1.172, 1.191, 1.203]
+audit:event: ['3', '4', '5', '4', '5'] [(-2781000, 1461000), (-2781000, 1461000), (0, 0)] 5
+cart:item: ['2', '2', '2', '2', '2'] [(4569000, 7209000), (4569000, 7209000), (0, 0)] 5
+feed:cache: ['4', '3', '4', '5', '4'] [(-264000, 855000), (-264000, 855000), (0, 0)] 5
+media:blob: ['1', '1', '1', '1', '1'] [(55747200, 64325200), (-832372, 617554), (56579572, 64007602)] 5
+user:record: ['5', '5', '3', '3', '3'] [(-1656000, 2076000), (-1656000, 2076000), (0, 0)] 5
+OK
+All ten snapshots contain only metadata and family moments. Each had five groups and 2000 usable draws.
+current 1 visible at profiles, keys, final snapshot True True True
+current 2 visible at profiles, keys, final snapshot False False False
+current 3 visible at profiles, keys, final snapshot False False False
+current 4 visible at profiles, keys, final snapshot True True True
+insight 1 visible at profiles, keys, final snapshot True True True
+insight 2 visible at profiles, keys, final snapshot True True True
+insight 3 visible at profiles, keys, final snapshot True True True
+insight 4 visible at profiles, keys, final snapshot True True True
+All eight launches checked. 500 names, 200 browse rows, 57 filtered rows, one inspection, 2000 keys in each report.

@@ -1,0 +1,46 @@
+namespace current
+
+fn column(data:str,label:str,index:u64)->i64 fails {std.Malformed} {
+ for line in data.lines() {
+  let cols=line.split(",")
+  if cols.len()==3 && cols[0]==label { return num(cols[index]).to_i64() }
+ }
+ fail std.Malformed{at:0}
+}
+fn score(dir:str) needs {std.sys.Fs,std.sys.Stdio} fails {std.sys.IoError,std.Malformed,std.json.Bad} {
+ let a=std.sys.Fs.read_text("$dir/before.csv")?
+ let b=std.sys.Fs.read_text("$dir/after.csv")?
+ let out="trial,rank,family,truth_B,estimate_B,error_B,true_count_effect_B,est_count_effect_B,true_size_effect_B,est_size_effect_B,margin_B,covered\n"
+ let wins=0u64
+ let covered=0u64
+ let relative=Vec.new<f64>()
+ let count_errors=Vec.new<f64>()
+ for i in 1..6u64 {
+  let rows=std.json.decode<Vec<Delta>>(std.sys.Fs.read_text("$dir/delta$i.json")?)?
+  if rows.len()!=5 { fail std.Malformed{at:i} }
+  if rows[0].name=="media:blob:" { wins+=1 }
+  for j in 0..rows.len() {
+   let r=rows[j].clone()
+   let name=r.name.clone()
+   let old=column(a,name,2)?
+   let truth=column(b,name,2)?-old
+   let base=column(a,name,1)?
+   let count=(column(b,name,1)?-base)*old/base
+   let error=r.growth-truth
+   let ok=error<=r.margin && error>= -r.margin
+   if ok { covered+=1 }
+   if name=="media:blob:" && truth>0 {
+    relative.push(100.0*std.num.max(error,-error).to_f64()/truth.to_f64())
+   }
+   if name=="cart:item:" && count>0 {
+    let e=r.count-count
+    count_errors.push(100.0*std.num.max(e,-e).to_f64()/count.to_f64())
+   }
+   out.push("$i,${j+1},$name,$truth,${r.growth},$error,$count,${r.count},${truth-count},${r.size},${r.margin},$ok\n")
+  }
+ }
+ std.sys.write_text("$dir/accuracy.csv",out)?
+ let msg="Top family $wins/5. Nominal intervals covering true delta $covered/25. Media growth mean absolute percentage error ${fmt(sum(relative)/5.0)}%. Cart count effect mean absolute percentage error ${fmt(sum(count_errors)/5.0)}%.\n"
+ std.sys.write_text("$dir/summary.txt",msg)?
+ std.sys.Stdio.write_out(msg)?
+}

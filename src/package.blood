@@ -1,0 +1,9 @@
+Package {
+ name:"current"
+ entry:"current.main"
+ caps:[.Clock,.Fs,.Net,.Env,.Stdio,.Random]
+ ffi:Ffi {
+  symbols:["setsockopt","umask","objc_getClass","sel_registerName","objc_msgSend","objc_autoreleasePoolPush","objc_autoreleasePoolPop","objc_allocateClassPair","objc_registerClassPair","class_addMethod","objc_getAssociatedObject","objc_setAssociatedObject","current_rows","current_cell","current_view","current_band","poll"]
+  macos:Link { frameworks:["AppKit","Foundation"] }
+ }
+}
